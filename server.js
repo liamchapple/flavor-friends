@@ -38,7 +38,7 @@ body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px 60px;backgrou
 <h2>What people did</h2><div class="tw"><table><tr><th>Action</th><th>Visits</th></tr>${evr}</table></div>
 <h2>Recent visits</h2><div class="tw"><table><tr><th>When (New York)</th><th>Device</th><th>Time</th><th>Most time in</th><th>Actions</th><th>Came from</th></tr>${rec||'<tr><td colspan="6">No visits yet.</td></tr>'}</table></div></main></html>`)}
 
-function file(req,res,u){let p=decodeURIComponent(u.pathname);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,path.normalize(p));
+function file(req,res,u){let p=decodeURIComponent(u.pathname);if(p.endsWith('/'))p+='index.html';if(!path.extname(p)&&fs.existsSync(path.join(ROOT,path.normalize(p)+'.html')))p+='.html';const f=path.join(ROOT,path.normalize(p));
   if(!f.startsWith(ROOT))return res.writeHead(403).end();
   fs.stat(f,(err,st)=>{if(err||!st.isFile()){res.writeHead(404,{'content-type':'text/plain'});return res.end('Not found')}
     const ext=path.extname(f).toLowerCase(),h={'content-type':TYPES[ext]||'application/octet-stream','x-robots-tag':'noindex, nofollow','accept-ranges':'bytes','cache-control':ext==='.html'?'no-cache':'public, max-age=3600'};
