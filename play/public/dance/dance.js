@@ -176,7 +176,45 @@ function update(dt){if(scene!=='play'||!G)return;const now=songNow();
 function grade(acc){return acc>=95?'S':acc>=88?'A':acc>=75?'B':acc>=60?'C':'D'}
 function finish(){stopSong();const n=G.notes.length,acc=Math.round((G.cnt.p+G.cnt.g*.7+G.cnt.o*.4)/n*1000)/10;G.acc=acc;G.grade=grade(acc);G.full=G.cnt.m===0;
  const key='ffd-best-'+G.song.id+'-'+G.diff,best=store.get(key,null);G.newBest=!best||G.score>best.s;if(G.newBest)store.set(key,{s:G.score,g:G.grade,a:acc});
- scene='results';focus=0;G.ended=rt();if(G.grade==='S'||G.full)setTimeout(()=>hz('success'),250);loadLB();const nm=store.get('kr-name-raw',null)||rawName();if(nm)submit(nm)}
+ startFinale();if(G.grade==='S'||G.full)setTimeout(()=>hz('success'),250);loadLB();const nm=store.get('kr-name-raw',null)||rawName();if(nm)submit(nm)}
+// ---------- finale: the whole crew dances in sync to a loop of the song before the results ----------
+let fin=null;
+function startFinale(){stopSong();const C=CHARTS[G.song.id],per=C.per,beats=Math.max(8,Math.round(6.5/per/4)*4);
+ // a beat-aligned stretch near the middle of the song, where it is loudest
+ const k0=Math.round((C.end*.45-C.t0)/per/4)*4,off=C.t0+k0*per;fin={per,beats,t0:0,src:null};scene='finale';focus=0;parts.length=0;
+ const go=b=>{const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=b;gn.gain.setValueAtTime(0,ac.currentTime);gn.gain.linearRampToValueAtTime(.9,ac.currentTime+.15);
+  const st=ac.currentTime+.05,dur=beats*per;gn.gain.setValueAtTime(.9,st+dur-.6);gn.gain.linearRampToValueAtTime(0,st+dur);s.connect(gn);gn.connect(master);s.start(st,off,dur+.1);fin.src=s;fin.t0=st};
+ loadSong(G.song.id).then(go).catch(()=>{fin.t0=ac.currentTime})}
+function endFinale(){if(fin&&fin.src){try{fin.src.stop()}catch(_){}}fin=null;scene='results';focus=0;G.ended=rt()}
+function encore(){if(!G)return;startFinale()}
+const ROUTINE=[0,1,2,3,1,0,2,4];
+function finDancer(k,x,y,sc,b,flip){const bi=Math.floor(b),f=b-bi,pi=ROUTINE[((bi%8)+8)%8],hop=-Math.sin(Math.PI*Math.min(1,f*2.2))*3*sc*(f<.45?1:0);
+ g.fillStyle='rgba(0,0,0,.35)';g.fillRect(Math.round(x-12*sc),Math.round(y),Math.round(24*sc),Math.max(1,sc));
+ if(POSE){g.save();g.translate(Math.round(x),Math.round(y+hop));g.scale(sc*(flip?-1:1),sc);g.drawImage(POSE,pi*48,PROW[k]*48,48,48,-24,-48,48,48);g.restore()}
+ else dancer(k,x,y,sc,b,['leanL','squat','hop','leanR','spin'][pi],f*fin.per,flip)}
+function drawFinale(t){if(!fin)return;const now=ac?ac.currentTime:0,b=fin.t0?(now-fin.t0)/fin.per:-1;
+ if(fin.t0&&b>fin.beats+.3){endFinale();return drawResults(t)}
+ if(!bg)drawBG();g.drawImage(bg,0,0);neon(t,Math.max(0,b),true);g.globalAlpha=.55;R('#1a0630',0,0,W,H);g.globalAlpha=1;
+ const bb=Math.max(0,b);for(let i=0;i<4;i++){g.globalAlpha=.16+((Math.floor(bb)+i)%2)*.12;g.fillStyle=['#ff3b4f','#ffcf3a','#4ad3ff','#ff7ad9'][i];const tx=W/2+Math.sin(bb*Math.PI/2+i*1.6)*W*.4,top=port?H*.12:0;g.beginPath();g.moveTo(W*(.15+i*.23)-3,top);g.lineTo(W*(.15+i*.23)+3,top);g.lineTo(tx+W*.1,H*.86);g.lineTo(tx-W*.1,H*.86);g.fill()}g.globalAlpha=1;
+ const floor=Math.round(H*.86);R('#2a2b31',0,floor,W,H-floor);for(let x=0;x<W;x+=16){g.fillStyle=((x/16)+Math.floor(bb))%2?'#3a1d5c':'#4d2470';g.fillRect(x,floor,16,4)}
+ // downbeat confetti
+ if(b>=0){const bi=Math.floor(b);if(bi!==fin.lastB){fin.lastB=bi;if(bi%2===0)for(let i=0;i<14;i++)parts.push({x:Math.random()*W,y:-4,vx:(Math.random()-.5)*.8,vy:.5+Math.random(),l:90,c:['#ffcf3a','#ff3b4f','#4fd65a','#4aa8ff','#ff7ad9','#fff6e6'][i%6]});if(bi%4===0)hz('beat')}}
+ // the crew: the player's Friend front and centre, the other three on the riser behind, the employee keeps time at the side
+ const others=CH.filter(c=>c.k!==G.ch.k),bs=port?1:2,fs=port?2:(H>170?3:2);
+ // formation: player's Friend front and centre, one backup on a riser above their head, two on low risers either side
+ const sx=port?W*.33:W*.27,sy=Math.round(floor-(port?H*.05:H*.06)),cy=Math.round(floor-34*fs-6);
+ const spots=port?[[W/2-sx,sy],[W/2,cy],[W/2+sx,sy]]:[[W*.12,sy],[W*.28,sy],[W*.72,sy]];
+ spots.forEach(([x,y])=>{R('#5a1e16',x-16*bs,y,32*bs,3);R('#8f949e',x-16*bs,y,32*bs,1)});
+ const ex=port?W/2+44:W*.88,ey=port?cy:floor;g.drawImage(IM.emp,Math.round(ex-24),Math.round(ey-48+Math.abs(Math.sin(Math.PI*bb))*1.5));
+ finDancer(others[1].k,spots[1][0],spots[1][1],bs,b);finDancer(others[0].k,spots[0][0],spots[0][1],bs,b);finDancer(others[2].k,spots[2][0],spots[2][1],bs,b);
+ finDancer(G.ch.k,W/2,floor-2,fs,b,false);
+ drawParts();
+ // ad-libs, one Friend per beat on the odd counts
+ const crew=[G.ch,...others],bi=Math.floor(bb);if(b>=0&&bi%2===1){const c=crew[((bi-1)/2)%4],a=bb-bi;let ax,ay;if(c===G.ch){ax=W/2+(port?0:-40*fs);ay=floor-40*fs}else{const s=spots[others.indexOf(c)];ax=s[0];ay=s[1]-40*bs}txt(c.ad,Math.max(30,Math.min(W-30,ax)),ay-a*6,2,c.col,'#000','c')}
+ const head={S:'FLAVOR LEGENDS!',A:'SO SPICY!',B:'NICE MOVES!',C:'CREW CELEBRATION!',D:'CREW CELEBRATION!'}[G.grade];const hy=port?Math.round(H*.2):6;
+ txt(head,W/2,hy,port?2:3,'#fff6e6','#c8102e','c');txt(G.song.title,W/2,hy+(port?14:19),1,'#ffcf3a',null,'c');
+ if((t*2|0)%2)txt(matchMedia('(pointer:coarse)').matches?'TAP TO SKIP':'CLICK OR ENTER TO SKIP',W/2,H-9,1,'#a88b6a',null,'c');
+ btns.push({x:0,y:0,w:W,h:H,fn:endFinale,id:'skip'})}
 function rawName(){try{return localStorage.getItem('kr-name')}catch(_){return null}}
 
 // ---------- leaderboard ----------
@@ -206,7 +244,7 @@ function drawStage(beat,t,fever,mode){if(!bg)drawBG();g.drawImage(bg,0,0);neon(t
  if(port){const nod=Math.abs(Math.sin(Math.PI*beat))*1.5;g.drawImage(IM.emp,Math.round(L.ex-24),Math.round(L.by-48+nod))}
  if(fever)flames(L.dx,L.dy,34*L.ds,30*L.ds,t)}
 function frame(){const t=rt();btns=[];g.clearRect(0,0,W,H);
- if(scene==='title')drawTitle(t);else if(scene==='char')drawChar(t);else if(scene==='song')drawSong(t);else if(scene==='play'||scene==='load')drawPlay(t);else if(scene==='results')drawResults(t);
+ if(scene==='title')drawTitle(t);else if(scene==='char')drawChar(t);else if(scene==='song')drawSong(t);else if(scene==='play'||scene==='load')drawPlay(t);else if(scene==='results')drawResults(t);else if(scene==='finale')drawFinale(t);
  swapBtn();
  if(toast&&t-toast.at<2.2){const y=H-24;panel(4,y,W-8,14);txt(toast.t,W/2,y+5,1,'#ffcf3a',null,'c')}
  stepParts();requestAnimationFrame(frame)}
@@ -287,7 +325,7 @@ function drawResults(t){const beat=t/G.per;const win=G.grade==='S'||G.grade==='A
  const wide=!port,pw=wide?Math.min(W-12,Math.round(L.botW+20)):Math.min(W-12,230),px=(W-pw)/2,py=wide?6:Math.round(H*.36),ph=(wide?H-30:H-30)-py;panel(px,py,pw,ph,.92);
  const colW=wide?pw/2:pw;let y=py+6;const c1=px+colW/2;
  txt(G.song.title,c1,y,1,'#a88b6a',null,'c');y+=8;txt(G.diff+' . '+G.ch.name,c1,y,1,G.ch.col,null,'c');y+=11;
- txt(G.grade,px+20,y,5,{S:'#ffcf3a',A:'#7dffb0',B:'#4ad3ff',C:'#fff6e6',D:'#ff3b4f'}[G.grade],'#000','c');
+ button('enc',px+pw-46,wide?py+ph-15:py+4,42,11,'ENCORE',encore,{bd:'#ff7ad9',fg:'#ff7ad9'});txt(G.grade,px+20,y,5,{S:'#ffcf3a',A:'#7dffb0',B:'#4ad3ff',C:'#fff6e6',D:'#ff3b4f'}[G.grade],'#000','c');
  txt(String(G.score),px+colW-8,y+2,2,'#fff6e6','#000','r');txt(G.acc+'%  COMBO '+G.maxc,px+colW-8,y+15,1,'#d8c8b0',null,'r');
  if(G.full)txt('FULL COMBO!',px+colW-8,y+23,1,'#7dffb0',null,'r');else if(G.newBest)txt('NEW BEST!',px+colW-8,y+23,1,'#ffcf3a',null,'r');y+=34;
  txt('PERFECT '+G.cnt.p+'  GREAT '+G.cnt.g,c1,y,1,'#d8c8b0',null,'c');txt('GOOD '+G.cnt.o+'  MISS '+G.cnt.m,c1,y+8,1,'#d8c8b0',null,'c');y+=18;
@@ -310,7 +348,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();kbd=false;const x=e.cli
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{if(ptr[e.pointerId]!==undefined){const l=ptr[e.pointerId];delete ptr[e.pointerId];if(!Object.values(ptr).includes(l))release(l)}}));
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.code;
  if(scene==='play'){if(k in KEYS){e.preventDefault();if(!e.repeat)press(KEYS[k])}else if(k==='Space'||k==='Enter'){e.preventDefault();fever()}else if(k==='Escape'){stopSong();scene='song';preview(G.song.id)}return}
- const fbtns=btns.filter(b=>b.fn&&b.id);if(k==='Enter'||k==='Space'){e.preventDefault();initAudio();if(scene==='title')return btns[0].fn();if(kbd&&fbtns[focus])fbtns[focus].fn();else if(scene==='char')go('song');else if(scene==='song')startSong();else if(scene==='results')startSong();return}
+ const fbtns=btns.filter(b=>b.fn&&b.id);if(k==='Enter'||k==='Space'){e.preventDefault();initAudio();if(scene==='title')return btns[0].fn();if(scene==='finale')return endFinale();if(kbd&&fbtns[focus])fbtns[focus].fn();else if(scene==='char')go('song');else if(scene==='song')startSong();else if(scene==='results')startSong();return}
  if(scene==='char'&&(k==='ArrowLeft'||k==='ArrowRight')){sel.ch=(sel.ch+(k==='ArrowLeft'?3:1))%4;store.set('ffd-ch',sel.ch);blip(880,.05,'square',.04);e.preventDefault();return}
  if(scene==='song'){if(k==='ArrowUp'||k==='ArrowDown'){sel.song=(sel.song+(k==='ArrowUp'?3:1))%4;preview(SONGS[sel.song].id);e.preventDefault();return}if(k==='ArrowLeft'||k==='ArrowRight'){sel.diff=Math.max(0,Math.min(2,sel.diff+(k==='ArrowLeft'?-1:1)));store.set('ffd-diff',sel.diff);e.preventDefault();return}if(k==='Escape')go('char')}
  if(k==='Tab'){e.preventDefault();kbd=true;focus=(focus+(e.shiftKey?fbtns.length-1:1))%Math.max(1,fbtns.length)}});
