@@ -2,9 +2,9 @@
    Toppings ride the conveyor toward four pizzas; hit them on the beat. */
 (function(){'use strict';
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
-// Dance pose sets (5 poses per Friend, rows kko chi garu jang; poses 0-3 go with the lanes, 4 is the Fever finisher). Pick with ?moves=idol|bboy|kitchen
+// Dance pose sets (5 poses per Friend, rows kko chi garu jang; poses 0-3 go with the lanes, 4 is the Fever finisher). Idol stage is the default; ?moves=bboy|kitchen swaps the set, ?moves=classic brings back the old bounce
 const PSETS=['idol','bboy','kitchen'],PROW={kko:0,chi:1,garu:2,jang:3};let POSE=null,PNAME=null;
-(function(){let q=null;try{q=new URLSearchParams(location.search).get('moves')}catch(_){}if(q&&PSETS.includes(q)){PNAME=q;const i=new Image();i.onload=()=>{POSE=i};i.src='poses/'+q+'.png'}})();
+(function(){let q=null;try{q=new URLSearchParams(location.search).get('moves')}catch(_){}if(q==='classic')return;if(!PSETS.includes(q))q='idol';{PNAME=q;const i=new Image();i.onload=()=>{POSE=i};i.src='poses/'+q+'.png'}})();
 const IM={};for(const k in FFS){const i=new Image();i.src='data:image/png;base64,'+FFS[k];IM[k]=i}
 const F=Object.assign({},FFONT,{':':'000010000010000','%':'101001010100101','(':'010100100100010',')':'010001001001010','=':'000111000111000','#':'101111101111101','*':'000101010101000'});
 
