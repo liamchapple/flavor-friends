@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kko-Kko's Kitchen Run</title>
 <style>
-html,body{margin:0;height:100%;background:#1a0e08;color:#fff6e6;font-family:ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:none}
+html,body{margin:0;height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#1a0e08;color:#fff6e6;font-family:ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:none}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh}
 main{width:100%;max-width:min(1200px,calc((100dvh - 64px)*1.818));padding:8px;box-sizing:border-box}
 p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c896}
@@ -15,7 +15,7 @@ p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c8
 'use strict';
 const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/128,TAU=Math.PI*2;
 const CSS=`
-.kg{position:relative;width:100%;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none;font-family:ui-monospace,Menlo,Consolas,monospace}
+.kg{position:relative;width:100%;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none;font-family:ui-monospace,Menlo,Consolas,monospace}
 .kg canvas{display:block;width:100%;aspect-ratio:320/176;background:#1a0e08;border-radius:6px}
 .kg:focus-visible canvas{outline:3px solid #ffb300;outline-offset:2px}
 .kg-mute{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:8px;border:2px solid #fff;background:rgba(20,8,4,.7);color:#fff;font:700 18px/1 inherit;cursor:pointer;padding:0}
@@ -25,7 +25,7 @@ const CSS=`
 .kg-b.j{width:88px;height:88px;background:#ffb300;color:#1a0e08;box-shadow:0 5px 0 #a86a00;font-size:15px;pointer-events:auto}
 .kg-b.on{transform:translateY(4px);box-shadow:0 1px 0 #000}
 @media (pointer:coarse){.kg-pad{display:flex}}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){.kg-pad{position:absolute;left:0;right:0;bottom:8px;padding:0 16px;pointer-events:none}.kg-d,.kg-b.j{pointer-events:auto;opacity:.62}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){.kg-pad{position:fixed;z-index:20;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}.kg-d,.kg-b.j{pointer-events:auto;opacity:.62}}
 `;
 const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101111011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','!':'010010010000010','-':'000000111000000',"'":'010010000000000','.':'000000000000010',':':'000010000010000','/':'001001010100100','+':'000010111010000','?':'110001010000010','>':'100010001010100','<':'001010100010001'};
 function ptext(c,s,x,y,col,sc,al){sc=sc||1;s=String(s).toUpperCase();const w=(s.length*4-1)*sc;if(al===1)x-=w/2;else if(al===2)x-=w;x=Math.round(x);y=Math.round(y);c.fillStyle=col;for(let i=0;i<s.length;i++){const f=FONT[s[i]];if(f)for(let k=0;k<15;k++)if(f[k]==='1')c.fillRect(x+(i*4+k%3)*sc,y+((k/3)|0)*sc,sc,sc)}}
@@ -390,4 +390,8 @@ window.KkoGame={mount};
 })();
 </script>
 <script>window.kg=KkoGame.mount(document.getElementById('game'));</script>
+<script>(function(){/* phones: stop double-tap and pinch zoom while playing */
+const no=e=>e.preventDefault();document.addEventListener('gesturestart',no,{passive:false});document.addEventListener('gesturechange',no,{passive:false});document.addEventListener('dblclick',no,{passive:false});
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!(e.target.closest&&e.target.closest('button,a,input')))e.preventDefault();last=n},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
 </body></html>
