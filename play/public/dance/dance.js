@@ -195,8 +195,11 @@ function drawStage(beat,t,fever,mode){if(!bg)drawBG();g.drawImage(bg,0,0);neon(t
  if(fever)flames(L.dx,L.dy,34*L.ds,30*L.ds,t)}
 function frame(){const t=rt();btns=[];g.clearRect(0,0,W,H);
  if(scene==='title')drawTitle(t);else if(scene==='char')drawChar(t);else if(scene==='song')drawSong(t);else if(scene==='play'||scene==='load')drawPlay(t);else if(scene==='results')drawResults(t);
+ swapBtn();
  if(toast&&t-toast.at<2.2){const y=H-24;panel(4,y,W-8,14);txt(toast.t,W/2,y+5,1,'#ffcf3a',null,'c')}
  stepParts();requestAnimationFrame(frame)}
+function swapBtn(){const pl=scene==='play'||scene==='load',y=pl?(port?26:28):3;g.globalAlpha=.85;button('swap',3,y,22,10,'SWAP',swapGame,{bd:'#7dffb0',fg:'#7dffb0'});g.globalAlpha=1}
+function swapGame(){stopSong();stopPrev();location.href='../'}
 function drawTitle(t){const per=60/128,beat=t/per;if(!bg)drawBG();g.drawImage(bg,0,0);neon(t,beat,false);
  drawHighway(t,1.6,false,[0,0,0,0]);for(let l=0;l<4;l++)pizzaAt(l,0,.3+.3*Math.sin(beat*Math.PI+l));
  // demo toppings
@@ -287,7 +290,7 @@ function drawResults(t){const beat=t/G.per;const win=G.grade==='S'||G.grade==='A
 const ptr={};
 function laneFromX(x){const w=Math.max(wAt(L.hit),port?W:0),l=Math.floor((x-(L.cx-w/2))/(w/4));return Math.max(0,Math.min(3,l))}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();kbd=false;const x=e.clientX/P,y=e.clientY/P;
- if(scene==='play'){const fb=btns.find(b=>b.id==='fever'||b.id==='quit');for(const b of btns)if((b.id==='fever'||b.id==='quit')&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){b.fn();return}
+ if(scene==='play'){const fb=btns.find(b=>b.id==='fever'||b.id==='quit');for(const b of btns)if((b.id==='fever'||b.id==='quit'||b.id==='swap')&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){b.fn();return}
   if(y>=L.hor-6){const l=laneFromX(x);ptr[e.pointerId]=l;try{cv.setPointerCapture(e.pointerId)}catch(_){}press(l)}
   else if(Math.abs(x-L.dx)<30*L.ds&&y<L.dy+4)fever();return}
  for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(b.fn&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){initAudio();if(ac&&ac.state==='suspended')ac.resume();b.fn();return}}},{passive:false});

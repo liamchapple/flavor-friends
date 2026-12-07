@@ -101,6 +101,8 @@ p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c8
  .credit{margin-top:8px}
 }
 .lbc{display:none}
+@media (pointer:coarse) and (orientation:landscape){.ddl{display:none}}
+@media (pointer:coarse) and (orientation:landscape){.lbc.swp{left:calc(50% + 104px);transform:none;color:#7dffb0;border-color:#7dffb0;text-decoration:none}}
 body.do-on .lbc{visibility:hidden}
 @media (pointer:coarse) and (orientation:landscape){.lbc.doc{transform:translateX(6%);color:#ff7ad9;border-color:#ff7ad9}}
 @media (pointer:coarse) and (orientation:landscape){.lbc{display:block;position:fixed;z-index:21;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-106%);font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;background:rgba(20,8,4,.7);color:#ffcf3a;border:2px solid #ffcf3a;padding:6px 8px}}
@@ -125,7 +127,7 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 <div class="gb-row"><div id="gb-dslot"></div><div class="gb-ab"><div class="k"><button class="gb-b" id="gb-b" aria-label="B, jump"></button><i>B</i></div><div class="k"><div id="gb-aslot"></div><i>A</i></div></div></div>
 <div class="gb-ss"><div class="k"><button id="gb-sel" aria-label="Select, dance-off"></button><i>SELECT</i></div><div class="k"><button id="gb-st" aria-label="Start"></button><i>START</i></div></div>
 <div class="gb-grille" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
-<button class="lbc" id="lbc" type="button">TOP SCORES</button><button class="lbc doc" id="doc" type="button">DANCE-OFF</button><div class="lbw"><button class="lbb" type="button" id="lbopen">TOP SCORES</button><button class="lbb" type="button" id="dob">DANCE-OFF</button></div><a class="ddl" href="dance/">NEW: PIZZA LINE DANCE-OFF &gt;</a><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
+<button class="lbc" id="lbc" type="button">TOP SCORES</button><button class="lbc doc" id="doc" type="button">DANCE-OFF</button><div class="lbw"><button class="lbb" type="button" id="lbopen">TOP SCORES</button><button class="lbb" type="button" id="dob">DANCE-OFF</button></div><a class="ddl" href="dance/">SWAP GAME: PIZZA LINE DANCE-OFF &gt;</a><a class="lbc swp" href="dance/">SWAP GAME</a><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
 <script>(function(){
 'use strict';
 const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/128,TAU=Math.PI*2;
@@ -596,7 +598,7 @@ const inField=e=>e.target&&e.target.closest&&e.target.closest('input,textarea');
 document.addEventListener('contextmenu',e=>{if(!inField(e))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(!inField(e))e.preventDefault()});
 const zone=e=>e.target&&e.target.closest&&e.target.closest('.gbc,.kg,#intro,.kg-pad,.lbc');
-document.addEventListener('touchstart',e=>{if(zone(e)&&!inField(e)&&!e.target.closest('.kg-mute,#gb-st,#gb-sel,#gb-sc,.lbc,#lb'))e.preventDefault()},{passive:false});
+document.addEventListener('touchstart',e=>{if(zone(e)&&!inField(e)&&!e.target.closest('.kg-mute,#gb-st,#gb-sel,#gb-sc,.lbc,.ddl,#lb'))e.preventDefault()},{passive:false});
 })();</script>
 <script>(function(){'use strict';
 // SELECT (or the DANCE-OFF button): a three-round Dance-Off against the Friends. Watch their move, copy the combo before the beat bar runs out.
