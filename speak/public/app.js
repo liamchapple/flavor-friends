@@ -466,6 +466,21 @@ const EX = {
       if (!r.ok) { sfx.bad(); msg.innerHTML = r.reason === 'quiet' ? "I couldn't hear you. Get a bit closer to the mic." : 'That was very short. Say the whole word.'; return; }
       tries++; show(r, uf);
     };
+    // footer after a result: TRY AGAIN beside CONTINUE (or beside skip until the player can move on)
+    function foot(canGo) {
+      F.innerHTML = ''; const pair = el('div', 'pair');
+      const t = el('button', 'btn alt', 'TRY AGAIN'); t.onclick = () => { sfx.tap(); retry(); };
+      const c = canGo ? el('button', 'btn', 'CONTINUE') : el('button', 'btn ghost', "Can't talk now");
+      c.onclick = () => { sfx.tap(); stopRec(); if (canGo && !passed) S.asked++; next(); };
+      pair.append(t, c); F.append(pair);
+    }
+    function retry() {
+      if (rec) return;
+      box.classList.remove('on'); P.classList.remove('coached'); score.innerHTML = ''; tips.innerHTML = '';
+      [...row.children].forEach(c => c.classList.remove('g', 'a', 'r'));
+      wave.getContext('2d').clearRect(0, 0, wave.width, wave.height);
+      mic.onclick();
+    }
     function show(r, uf) {
       box.classList.add('on'); P.classList.add('coached');
       const tag = r.overall >= 85 ? 'Native-level!' : r.overall >= 65 ? 'Nice!' : r.overall >= 45 ? 'Getting there' : 'Not quite';
@@ -489,12 +504,11 @@ const EX = {
       requestAnimationFrame(() => { P.scrollTop = 0; });
       if (r.overall >= 55 && !passed) {
         passed = true; S.asked++; S.right++; S.xp += r.overall >= 85 ? 20 : 15; sfx.ok(); setSay(null, l.adlib); setTimeout(() => adlib(l), 300);
-        F.innerHTML = ''; const c = el('button', 'btn', 'CONTINUE'); c.onclick = () => { sfx.tap(); next(); }; F.append(c);
-        mic.setAttribute('aria-label', 'Try again'); msg.innerHTML = 'Tap the mic to try for a higher score.';
+        mic.setAttribute('aria-label', 'Try again'); msg.innerHTML = 'Tap TRY AGAIN to go for a higher score.';
       } else if (!passed) {
-        sfx.bad(); msg.innerHTML = tries >= 3 ? 'Keep practising it. You can move on now.' : 'Listen to ' + l.friend + ', then tap the mic and try again.';
-        if (tries >= 3) { F.innerHTML = ''; const c = el('button', 'btn', 'CONTINUE'); c.onclick = () => { sfx.tap(); S.asked++; next(); }; F.append(c); }
+        sfx.bad(); msg.innerHTML = tries >= 3 ? 'Keep practising it. You can move on now.' : 'Listen to ' + l.friend + ', then tap TRY AGAIN.';
       }
+      foot(passed || tries >= 3);
     }
   },
   beat(P, F, l) {
