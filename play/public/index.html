@@ -79,6 +79,11 @@ p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c8
 }
 .lbc{display:none}
 @media (pointer:coarse) and (orientation:landscape){.lbc{display:block;position:fixed;z-index:21;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;background:rgba(20,8,4,.7);color:#ffcf3a;border:2px solid #ffcf3a;padding:6px 8px}}
+
+/* no text selection, loupe or long-press menu anywhere except the name box */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#lbn{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.gbc,.gbc *,#intro{touch-action:none}
 </style></head><body><div id="lb" role="dialog" aria-modal="true" aria-label="Leaderboard"><div class="pn">
 <h2 id="lbt">TOP SCORES</h2><div class="sc" id="lbs"></div>
 <form id="lbf" autocomplete="off"><input id="lbn" maxlength="12" placeholder="TYPE YOUR NAME" aria-label="Your name" enterkeyhint="done"><button class="y" type="submit">SAVE</button></form>
@@ -555,5 +560,12 @@ b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(
 document.getElementById('gb-st').addEventListener('click',()=>{key('keydown','Space');setTimeout(()=>key('keyup','Space'),60)});
 document.getElementById('gb-sel').addEventListener('click',()=>document.getElementById('lbopen').click());
 document.getElementById('lbc').addEventListener('click',()=>document.getElementById('lbopen').click());
+})();</script>
+<script>(function(){/* stop iOS long-press magnifier and callout on the console and game */
+const inField=e=>e.target&&e.target.closest&&e.target.closest('input,textarea');
+document.addEventListener('contextmenu',e=>{if(!inField(e))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(!inField(e))e.preventDefault()});
+const zone=e=>e.target&&e.target.closest&&e.target.closest('.gbc,.kg,#intro,.kg-pad,.lbc');
+document.addEventListener('touchstart',e=>{if(zone(e)&&!inField(e)&&!e.target.closest('.kg-mute,#gb-st,#gb-sel,.lbc,#lb'))e.preventDefault()},{passive:false});
 })();</script>
 </body></html>
