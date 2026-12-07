@@ -2,6 +2,9 @@
    Toppings ride the conveyor toward four pizzas; hit them on the beat. */
 (function(){'use strict';
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
+// Dance pose sets (5 poses per Friend, rows kko chi garu jang; poses 0-3 go with the lanes, 4 is the Fever finisher). Pick with ?moves=idol|bboy|kitchen
+const PSETS=['idol','bboy','kitchen'],PROW={kko:0,chi:1,garu:2,jang:3};let POSE=null,PNAME=null;
+(function(){let q=null;try{q=new URLSearchParams(location.search).get('moves')}catch(_){}if(q&&PSETS.includes(q)){PNAME=q;const i=new Image();i.onload=()=>{POSE=i};i.src='poses/'+q+'.png'}})();
 const IM={};for(const k in FFS){const i=new Image();i.src='data:image/png;base64,'+FFS[k];IM[k]=i}
 const F=Object.assign({},FFONT,{':':'000010000010000','%':'101001010100101','(':'010100100100010',')':'010001001001010','=':'000111000111000','#':'101111101111101','*':'000101010101000'});
 
@@ -111,7 +114,16 @@ function topping(l,x,y,r,fever,t){x=Math.round(x);y=Math.round(y);const ry=r*.62
  else{g.fillStyle='#7d0e12';g.fillRect(x-2*s,y-s,4*s,2*s);g.fillRect(x-s,y-2*s,2*s,s);g.fillStyle='#ff8a80';g.fillRect(x-s,y-2*s,s,s)}}
 
 // ---------- dancers ----------
+const MOVEP={leanL:0,squat:1,hop:2,leanR:3,spin:4};
+function poseFor(k,beat,move,mt){if(!POSE)return null;const b=Math.floor(beat);
+ if(move==='win')return b%5;if(move==='sad'||move==='flinch')return null;
+ if(move in MOVEP&&mt<(move==='spin'?.8:.38))return MOVEP[move];
+ if(move==='crew')return b%4===0?((Math.floor(b/4)+PROW[k])%5):null;return null}
 function dancer(k,x,y,sc,beat,move,mt,flip,glow){const f=beat-Math.floor(beat);let dy=-Math.abs(Math.sin(Math.PI*beat))*2*sc,rot=0,sx=1,sy=1;
+ const pi=poseFor(k,beat,move,mt);if(pi!=null){const e=Math.sin(Math.PI*Math.min(1,mt/.28));if(move!=='crew'&&move!=='win'&&mt<.28)dy-=3*sc*e;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(Math.round(x-12*sc),Math.round(y),Math.round(24*sc),Math.max(1,sc));
+  if(glow){g.globalAlpha=.5;g.fillStyle=glow;g.beginPath();g.ellipse(x,y-14*sc,15*sc,17*sc,0,0,7);g.fill();g.globalAlpha=1}
+  g.save();g.translate(Math.round(x),Math.round(y+dy));g.scale(sc*(flip?-1:1),sc);g.drawImage(POSE,pi*48,PROW[k]*48,48,48,-24,-48,48,48);g.restore();return}
  const p=Math.min(1,mt/0.28),e=Math.sin(Math.PI*p);
  if(mt<.28){if(move==='hop')dy-=8*sc*e;else if(move==='leanL')rot=-.35*e;else if(move==='leanR')rot=.35*e;else if(move==='squat'){sy=1-.25*e;sx=1+.15*e}else if(move==='spin')sx=Math.cos(2*Math.PI*p);else if(move==='flinch'){rot=.15*Math.sin(p*20);dy+=2*sc*e}}
  if(move==='win'){dy=-Math.abs(Math.sin(Math.PI*beat))*7*sc;rot=Math.sin(Math.PI*beat)*.2}
@@ -190,7 +202,7 @@ function panel(x,y,w,h,a){g.globalAlpha=a||.86;R('#120806',x,y,w,h);g.globalAlph
 function drawStage(beat,t,fever,mode){if(!bg)drawBG();g.drawImage(bg,0,0);neon(t,beat,fever);
  if(fever){g.globalAlpha=.25+.1*Math.sin(beat*Math.PI);R('#5a1a9a',0,0,W,L.hor);g.globalAlpha=1}
  const others=CH.filter((_,i)=>i!==sel.ch);
- others.forEach((c,i)=>dancer(c.k,L.bx[i],L.by+(port?0:0),L.bs,beat+i*.5,mode==='win'?'win':mode==='sad'?'':'',9,i===1&&!port,null));
+ others.forEach((c,i)=>dancer(c.k,L.bx[i],L.by,L.bs,beat+i*.5,mode==='win'?'win':'crew',9,i===1&&!port,null));
  if(port){const nod=Math.abs(Math.sin(Math.PI*beat))*1.5;g.drawImage(IM.emp,Math.round(L.ex-24),Math.round(L.by-48+nod))}
  if(fever)flames(L.dx,L.dy,34*L.ds,30*L.ds,t)}
 function frame(){const t=rt();btns=[];g.clearRect(0,0,W,H);
@@ -206,7 +218,7 @@ function drawTitle(t){const per=60/128,beat=t/per;if(!bg)drawBG();g.drawImage(bg
  for(let i=0;i<10;i++){const tt=i*per*.75,z=1-((t+tt)%(per*7.5))/(per*7.5)*1.05;if(z<0)continue;const y=yAt(z),l=(i*3)%4;topping(l,laneX(l,y),y,wAt(y)/4*.32,i%5===0,t)}
  const sc=port?3:(W>380?5:4),ty=port?Math.round(H*.43):Math.round(H*.24);panel(W/2-tw('DANCE-OFF!',sc)/2-8,ty-6,tw('DANCE-OFF!',sc)+16,sc*5+sc*2+22);
  txt('PIZZA LINE',W/2,ty,Math.max(1,sc-2),'#ffcf3a','#000','c');txt('DANCE-OFF!',W/2,ty+(sc-2)*5+6,sc,'#fff6e6','#c8102e','c');
- CH.forEach((c,i)=>{const x=port?W/2+(i-1.5)*40:(i<2?(i+.5)*(W/2-L.botW/2)/2:W-(3.5-i)*(W/2-L.botW/2)/2);dancer(c.k,x,port?L.hor-3:L.stageY,port?1:((W/2-L.botW/2)>=90?2:1),beat+i*.25,(Math.floor(beat)+i)%4===0?'hop':'',(beat%1)*per,i>=2&&!port)});
+ CH.forEach((c,i)=>{const x=port?W/2+(i-1.5)*40:(i<2?(i+.5)*(W/2-L.botW/2)/2:W-(3.5-i)*(W/2-L.botW/2)/2);dancer(c.k,x,port?L.hor-3:L.stageY,port?1:((W/2-L.botW/2)>=90?2:1),beat+i*.25,POSE?'crew':((Math.floor(beat)+i)%4===0?'hop':''),(beat%1)*per,i>=2&&!port)});
  if((t*2|0)%2)txt(matchMedia('(pointer:coarse)').matches?'TAP TO START':'PRESS ENTER OR CLICK',W/2,ty+sc*7+(sc-2)*5+22,port?1:2,'#fff6e6','#000','c');
  txt('HORNET X LIAM CHAPPLE X ANDY BAKER',W/2,H-8,1,'#a88b6a',null,'c');
  btns.push({x:0,y:0,w:W,h:H,fn:()=>{initAudio();scene='char';focus=sel.ch}})}
@@ -216,7 +228,7 @@ function drawChar(t){const per=60/128,beat=t/per;if(!bg)drawBG();g.drawImage(bg,
  CH.forEach((c,i)=>{const x=gx+(i%cols)*(cw+gx),y=top+Math.floor(i/cols)*(chh+gx),on=sel.ch===i;
   btns.push({x,y,w:cw,h:chh,fn:()=>{if(sel.ch===i){go('song')}else{sel.ch=i;store.set('ffd-ch',i);blip(880,.05,'square',.04)}},id:'c'+i});
   R(on?'#2a1410':'#140a08',x,y,cw,chh);g.strokeStyle=on?c.col:'#5a3a2a';g.lineWidth=on?2:1;g.strokeRect(x+.5,y+.5,cw-1,chh-1);
-  const sc=chh>110?2:1;dancer(c.k,x+cw/2,y+12+32*sc,sc,beat+i*.3,on&&(beat%2)<1?'hop':'',(beat%1)*per,false,on?c.col:null);
+  const sc=chh>110?2:1;dancer(c.k,x+cw/2,y+12+32*sc,sc,beat+i*.3,on?(POSE?'win':(beat%2)<1?'hop':''):'',(beat%1)*per,false,on?c.col:null);
   let ty=y+18+32*sc;txt(c.name,x+cw/2,ty,cw>90?2:1,c.col,'#000','c');ty+=cw>90?13:8;txt(c.top,x+cw/2,ty,1,'#a88b6a',null,'c');ty+=9;
   txt(c.perk,x+cw/2,ty,1,'#fff6e6',null,'c');ty+=7;wrap(c.desc,Math.floor((cw-6)/4)).forEach((ln,k)=>txt(ln,x+cw/2,ty+k*7,1,'#d8c8b0',null,'c'))});
  button('next',W/2-40,H-20,80,15,'NEXT >',()=>go('song'),{on:true})}
