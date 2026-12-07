@@ -417,7 +417,21 @@ function frame(now){const t=(now-t0)/1000;g.fillStyle='#1a0e08';g.fillRect(0,0,W
  const ps=port?0.32:(short?0.5:0.6),fy=short?H*0.64:H*0.8,cnt=Math.round(36*ps),arr=Math.min(1,Math.max(0,(t-1.6)/0.6));
  g.fillStyle='#8a8f98';g.fillRect(0,Math.round(fy+cnt-2),W,3);g.drawImage(IM.pizza,Math.round(W/2-112*ps),Math.round(fy),Math.round(224*ps),cnt);
  const off=112*ps+(port?14:28),beat=t/SPB;
- [['chi',-off-(port?30:34),-1],['kko',-off,-1],['jang',off,1],['garu',off+(port?30:34),1]].forEach(([k,o,side],i)=>{const x=W/2+o+side*(1-arr)*W*0.7,hop=t>2.2?Math.abs(Math.sin((beat+i*0.5)*Math.PI))*-4:0;g.drawImage(IM[k],Math.round(x-16),Math.round(fy+cnt-32+hop))});
+ const CS=port?1.25:(short?1.25:1.5),gy=Math.round(fy+cnt-2),dancing=t>2.2,db=dancing?(t-2.2)/SPB:0;
+ if(dancing){const cs=['#ff3b4f','#ffcf3a','#4ad3ff','#ff7ad9'];for(let i=0;i<4;i++){const sx=W*(0.12+i*0.25),tx=W/2+Math.sin(db*Math.PI/2+i*1.7)*W*0.42;g.globalAlpha=.10+((Math.floor(db)+i)%2)*.08;g.fillStyle=cs[i];g.beginPath();g.moveTo(sx-2,0);g.lineTo(sx+2,0);g.lineTo(tx+W*0.07,gy);g.lineTo(tx-W*0.07,gy);g.fill()}g.globalAlpha=1}
+ [['chi',-off-(port?30:34),-1],['kko',-off,-1],['jang',off,1],['garu',off+(port?30:34),1]].forEach(([k,o,side],i)=>{
+  let x=W/2+o+side*(1-arr)*W*0.7,dx=0,dy=0,sx=1,sy=1,rot=0;
+  if(!dancing){dy=arr<1?-Math.abs(Math.sin(t*14))*2:0}else{
+   // 8-count routine in unison, 2 bars at 128 BPM: hop hop, slide, slide, spin, jump, wave, pose
+   const b=db%8,n=Math.floor(b),f=b-n,pop=f<0.12?(1-f/0.12):0;
+   if(n<2){dy=-10*Math.sin(Math.PI*f);sy=1-0.18*pop;sx=1+0.14*pop}
+   else if(n<4){dx=side*12*Math.sin(Math.PI*(b-2));dy=-3*Math.abs(Math.sin(Math.PI*2*f));rot=-side*0.12*Math.sin(Math.PI*(b-2))}
+   else if(n===4){sx=Math.cos(2*Math.PI*f);dy=-5*Math.sin(Math.PI*f)}
+   else if(n===5){dy=-22*Math.sin(Math.PI*f);sy=f<0.5?1.12:1;sx=f<0.5?0.9:1}
+   else if(n===6){const w=Math.max(0,Math.min(1,(f-i*0.12)/0.5));dy=-10*Math.sin(Math.PI*w)}
+   else{const k=Math.min(1,f/0.2);sy=1+0.14*k;sx=1-0.1*k;rot=side*0.22*k}}
+  if(dy<-0.5){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(Math.round(x+dx-7),gy,14,2)}else{g.fillStyle='rgba(0,0,0,.35)';g.fillRect(Math.round(x+dx-10),gy,20,2)}
+  g.save();g.translate(Math.round(x+dx),gy+Math.round(dy));g.rotate(rot);g.scale(sx*CS,sy*CS);g.drawImage(IM[k],-16,-32);g.restore()});
  if(t>3.6&&Math.floor(t*2.2)%2===0)txt(matchMedia('(pointer:coarse)').matches?'TAP TO PLAY':'CLICK OR PRESS SPACE',W/2,H-12,1,'#ffcf3a');
  if(!done)raf=requestAnimationFrame(frame)}
 function go(e){if(done)return;if(e)e.preventDefault();done=true;box.classList.add('gone');setTimeout(()=>{cancelAnimationFrame(raf);box.remove()},400);
