@@ -115,13 +115,13 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 .kg canvas.egg{position:absolute;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;z-index:2;background:transparent!important;aspect-ratio:auto;border-radius:2px;box-shadow:none}
 .kg .kg-mute{z-index:5}
 .gb-sc{position:absolute;right:6px;top:2px;font:700 10px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#2e2e8f;background:transparent;border:2px solid #2e2e8f;border-radius:10px;padding:4px 8px}
-</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+</style><script src="a/haptics.js"></script></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 </defs></svg><div id="lb" role="dialog" aria-modal="true" aria-label="Leaderboard"><div class="pn">
 <h2 id="lbt">TOP SCORES</h2><div class="sc" id="lbs"></div>
 <form id="lbf" autocomplete="off"><input id="lbn" maxlength="12" placeholder="TYPE YOUR NAME" aria-label="Your name" enterkeyhint="done"><button class="y" type="submit">SAVE</button></form>
 <div class="msg" id="lbm"></div>
 <table id="lbtab"></table>
-<div class="row"><button type="button" id="lbx">PLAY AGAIN</button></div></div></div><div id="intro" role="button" aria-label="Hi from Liam and Andy! Tap to play" tabindex="0"><canvas id="ic"></canvas></div>
+<div class="row"><button type="button" id="lbx">PLAY AGAIN</button><button type="button" id="hpt" style="display:none"></button></div></div></div><div id="intro" role="button" aria-label="Hi from Liam and Andy! Tap to play" tabindex="0"><canvas id="ic"></canvas></div>
 <main><h1 style="position:absolute;left:-9999px">Kko-Kko's Kitchen Run</h1><div class="rot">TURN YOUR PHONE SIDEWAYS FOR FULL SCREEN</div><div id="game"></div>
 <p>Run with the arrow keys or the pad. Jump with space or the JUMP button, and jump again in the air. Stomp the bland toppings, dodge the kitchen tools, rescue Chi-Chi, Maekomi and Hwakkeun, and land on the pizza.</p><div class="gbc" id="gbc"><div style="position:relative"><div class="gb-brand">KKO-KKO BOY<small>KITCHEN RUN</small></div><button class="gb-sc" id="gb-sc" type="button">SCORES</button></div>
 <div class="gb-row"><div id="gb-dslot"></div><div class="gb-ab"><div class="k"><button class="gb-b" id="gb-b" aria-label="B, jump"></button><i>B</i></div><div class="k"><div id="gb-aslot"></div><i>A</i></div></div></div>
@@ -307,6 +307,7 @@ function playSong(){const s=ac.createBufferSource();s.buffer=songBuf;s.loop=true
 function startMusic(){if(!ac)return;if(ac.state==='suspended')ac.resume();if(musicOn)return;musicOn=true;wantSong=true;if(songBuf)playSong();else if(!songReq)loadSong()}
 function beatNow(){return ac&&musicOn&&ac.state==='running'?(ac.currentTime-musicT0)/SPB:performance.now()/1000/SPB}
 const sfx={jump(){tone('square',330,660,.1,.1)},dj(){tone('square',520,1100,.12,.1);noise(.08,.08,3000)},stomp(){tone('square',240,60,.15,.18);noise(.1,.15,800)},crumb(){if(!ac)return;const t=ac.currentTime;tone('square',1320,1320,.05,.06,t);tone('square',1760,1760,.07,.06,t+.05)},hurt(){tone('sawtooth',320,70,.3,.16)},fall(){tone('square',420,50,.45,.12)},arp(ns,d,v){if(!ac)return;const t=ac.currentTime;ns.forEach((n,i)=>tone('square',mf(n),mf(n),d*1.6,v||.1,t+i*d))},rescue(){sfx.arp([72,76,79,84],.07)},start(){sfx.arp([69,72,76,81],.05)},win(){sfx.arp([79,84,88,91,96],.09,.12)},slam(){noise(.08,.1,300)}};
+if(window.FFH){const HK={stomp:'medium',hurt:'error',fall:'heavy',rescue:'success',win:'success',slam:'light'};for(const k in HK){const f=sfx[k];sfx[k]=function(){FFH.buzz(HK[k]);return f.apply(this,arguments)}}}
 
 // ---------- state ----------
 let state='title',tS=0,frame=0,E=[],PL=[],parts=[],p,hearts=3,crumbs=0,totalCr=0,got=[],cp,timeF=0,camx=0,zone=-1,banner=0,bannerTxt='',hist=[],shake=0,jbuf=0,tapHold=0,coy=0,winB0=0,joinMsg='',joinT=0;
@@ -497,7 +498,7 @@ function dclr(){input.l=input.r=false;bl.classList.remove('on');br.classList.rem
 dp.addEventListener('pointerdown',e=>{e.preventDefault();try{dp.setPointerCapture(e.pointerId)}catch(_){}initAudio();dset(e)});
 dp.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')if(input.l||input.r)dset(e)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>dp.addEventListener(n,dclr));
-bj.addEventListener('pointerdown',e=>{e.preventDefault();try{bj.setPointerCapture(e.pointerId)}catch(_){}input.jump=true;bj.classList.add('on');press()});
+bj.addEventListener('pointerdown',e=>{e.preventDefault();if(window.FFH&&state==='play')FFH.buzz('tap');try{bj.setPointerCapture(e.pointerId)}catch(_){}input.jump=true;bj.classList.add('on');press()});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>bj.addEventListener(n,()=>{input.jump=false;bj.classList.remove('on')}));
 el.addEventListener('contextmenu',e=>e.preventDefault());
 Promise.all(Object.values(IM).map(i=>i.decode?i.decode().catch(()=>0):0)).then(()=>{mkFrames();ready=true;reset();sync()});
@@ -575,6 +576,7 @@ function submit(){const n=nm.value.trim().toUpperCase().replace(/[^A-Z0-9 .'-]/g
  fetch('api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n,t:run.t,c:run.c,h:run.h,d:run.d||0})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok){msg.textContent=(j&&j.error)||'COULD NOT SAVE';return}
   myId=j.id;msg.style.color='#7dffb0';msg.textContent=(j.rank?('YOU ARE #'+j.rank+'!'):'SAVED')+'  ('+n+')';f.style.display='none';draw(j.top||[]);run=null}).catch(()=>{msg.textContent='COULD NOT SAVE. CHECK YOUR CONNECTION.'})}
 document.getElementById('lbx').addEventListener('click',()=>close(true));
+const hp=document.getElementById('hpt');if(window.FFH&&FFH.supported){const lab=()=>hp.textContent='HAPTICS '+(FFH.on()?'ON':'OFF');hp.style.display='';lab();hp.addEventListener('click',()=>{FFH.set(!FFH.on());lab()})}
 document.getElementById('lbopen').addEventListener('click',()=>open(null));
 lb.addEventListener('click',e=>{if(e.target===lb&&!run)close(false)});
 window.addEventListener('kg-win',e=>{const d=e.detail;setTimeout(()=>open({t:Math.round(d.t*10)/10,c:d.c,h:d.h,tot:d.tot,d:d.d||0}),2600)});
@@ -587,7 +589,7 @@ function place(){const pad=document.querySelector('.kg-pad'),d=document.querySel
  if(mq.matches){document.getElementById('gb-dslot').appendChild(d);document.getElementById('gb-aslot').appendChild(j)}else{pad.appendChild(d);pad.appendChild(j)}}
 mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);place();
 const b=document.getElementById('gb-b');
-b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');key('keydown','ArrowUp')});
+b.addEventListener('pointerdown',e=>{e.preventDefault();if(window.FFH&&window.kg&&kg.state==='play')FFH.buzz('tap');try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');key('keydown','ArrowUp')});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>{if(b.classList.contains('on')){b.classList.remove('on');key('keyup','ArrowUp')}}));
 document.getElementById('gb-st').addEventListener('click',()=>{key('keydown','Space');setTimeout(()=>key('keyup','Space'),60)});
 document.getElementById('gb-sel').addEventListener('click',()=>document.getElementById('lbopen').click());
@@ -618,19 +620,19 @@ function beep(f,d,type,vol){try{if(document.querySelector('.kg-mute').textConten
 const NOTE=[523,587,659,784,880,988,1047,1175];
 function kick(){if(!raf)raf=requestAnimationFrame(draw)}
 // ---- dance break (START) ----
-function dance(){if(D.on||!cv)return;solo=(solo+1)%SOLO.length;eggT0=performance.now();eggOn=true;kick()}
+function dance(){if(D.on||!cv)return;if(window.FFH)FFH.buzz('double');solo=(solo+1)%SOLO.length;eggT0=performance.now();eggOn=true;kick()}
 // ---- dance-off (SELECT) ----
 function bOK(){return !matchMedia('(pointer:coarse) and (orientation:landscape)').matches}
 function mkSeq(n){const S=D.b?['L','R','A','B']:['L','R','A'],q=[];while(q.length<n){const s=S[(Math.random()*S.length)|0];if(q.length>=2&&q[q.length-1]===s&&q[q.length-2]===s)continue;q.push(s)}return q}
 function go(ph){D.ph=ph;D.t0=performance.now();if(ph==='show'){D.seq=mkSeq(LEN[D.r]);D.i=0;D.miss=0}}
-function danceOff(){if(D.on||!cv||!window.kg)return;eggOn=false;D.on=true;window.KR_HOLD=true;document.body.classList.add('do-on');D.b=bOK();D.r=0;D.tot=0;D.score=kg.state==='play';go('intro');beep(392,.12);setTimeout(()=>beep(523,.12),120);setTimeout(()=>beep(784,.2),240);kick()}
+function danceOff(){if(D.on||!cv||!window.kg)return;eggOn=false;D.on=true;window.KR_HOLD=true;document.body.classList.add('do-on');D.b=bOK();D.r=0;D.tot=0;D.score=kg.state==='play';go('intro');if(window.FFH)FFH.buzz('double');beep(392,.12);setTimeout(()=>beep(523,.12),120);setTimeout(()=>beep(784,.2),240);kick()}
 function endRound(timeUp){const used=(performance.now()-D.t0)/1000/SPB,lim=LIM[D.r];let p=D.i*STEP,label;
- if(!timeUp){const sp=Math.round(SPEED*Math.max(0,1-used/lim));p+=sp+(D.miss?0:PERF);label=D.miss?'NICE!':'PERFECT!';[0,1,2,3].forEach(k=>setTimeout(()=>beep(NOTE[k*2],.12),k*70))}
- else{label='TIME!';beep(140,.35,'sawtooth',.05)}
+ if(!timeUp){const sp=Math.round(SPEED*Math.max(0,1-used/lim));p+=sp+(D.miss?0:PERF);label=D.miss?'NICE!':'PERFECT!';if(window.FFH)FFH.buzz('success');[0,1,2,3].forEach(k=>setTimeout(()=>beep(NOTE[k*2],.12),k*70))}
+ else{label='TIME!';if(window.FFH)FFH.buzz('heavy');beep(140,.35,'sawtooth',.05)}
  D.res=label;D.resPts=p;D.tot+=p;go('res')}
 function input(s){if(!D.on||D.ph!=='play')return;if(s==='B'&&!D.b)return;
- if(s===D.seq[D.i]){D.i++;D.hit=performance.now();beep(NOTE[Math.min(7,D.i)],.09);if(D.i===D.seq.length)endRound(false)}
- else{D.miss++;D.flash=performance.now();beep(110,.18,'sawtooth',.06)}}
+ if(s===D.seq[D.i]){D.i++;D.hit=performance.now();if(window.FFH&&D.i<D.seq.length)FFH.buzz('tap');beep(NOTE[Math.min(7,D.i)],.09);if(D.i===D.seq.length)endRound(false)}
+ else{D.miss++;D.flash=performance.now();if(window.FFH)FFH.buzz('error');beep(110,.18,'sawtooth',.06)}}
 function finish(){D.on=false;window.KR_HOLD=false;document.body.classList.remove('do-on');if(D.score)window.KR_DANCE=Math.max(window.KR_DANCE,D.tot)}
 // keys: arrows run, space/Z/enter = A, up/W/X = B
 addEventListener('keydown',e=>{if(!D.on)return;const k=e.code;let s=null;

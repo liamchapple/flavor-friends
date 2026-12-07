@@ -25,7 +25,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 let W=320,H=200,P=2,port=false,L={};
 let scene='title',sel={ch:store.get('ffd-ch',0),song:0,diff:store.get('ffd-diff',1)},offset=store.get('ffd-off',0);
 let bg=null,CHARTS=null,ac=null,master=null,buf={},src=null,prevSrc=null,startAt=0,lat=0,G=null,btns=[],focus=0,parts=[],toast=null,lb=null,lbMsg='';
-const T0=performance.now();const rt=()=>(performance.now()-T0)/1000;
+const T0=performance.now();const hz=k=>{if(window.FFH)FFH.buzz(k)};const rt=()=>(performance.now()-T0)/1000;
 
 // ---------- layout ----------
 function resize(){const cw=innerWidth,chh=innerHeight;P=Math.max(2,Math.floor(Math.min(cw,chh)/185));W=Math.ceil(cw/P);H=Math.ceil(chh/P);cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=chh+'px';g.imageSmoothingEnabled=false;
@@ -145,26 +145,26 @@ function judgeHit(n,dt,now){const a=Math.abs(dt);let k=a<=G.win.p?'p':a<=G.win.g
  G.score+=({p:300,g:200,o:100})[k]*mult();G.judge={k,t:rt()};
  const y=L.hit,x=laneX(n.l,y);burst(x,y-2,LANE[n.l].c,k==='p'?14:8,1.6);G.squash[n.l]=1;G.glow[n.l]=1;
  G.move=['leanL','squat','hop','leanR'][n.l];G.mt=0;
- if(n.ph&&n.ph.ok&&n.ph.ns[n.ph.ns.length-1]===n){G.fever=Math.min(100,G.fever+G.fill);G.hype={t:'FLAVOR FEVER READY!',at:rt(),c:'#ffcf3a'};blip(660,.08,'square',.05);blip(990,.12,'square',.05,ac.currentTime+.08)}
+ if(n.ph&&n.ph.ok&&n.ph.ns[n.ph.ns.length-1]===n){G.fever=Math.min(100,G.fever+G.fill);G.hype={t:'FLAVOR FEVER READY!',at:rt(),c:'#ffcf3a'};hz('double');blip(660,.08,'square',.05);blip(990,.12,'square',.05,ac.currentTime+.08)}
  if(G.combo%25===0){G.hype={t:G.combo+' COMBO!',at:rt(),c:'#7dffb0'}}
- blip(k==='p'?1760:1320,.03,'triangle',.025)}
-function miss(n){n.j='m';n.done=true;G.cnt.m++;G.combo=G.saver?Math.floor(G.combo/2):0;G.judge={k:'m',t:rt()};G.move='flinch';G.mt=0;if(n.ph)n.ph.ok=false;blip(90,.12,'sawtooth',.03)}
+ blip(k==='p'?1760:1320,.03,'triangle',.025);hz(G.combo%25===0?'double':k==='p'?'light':'tap')}
+function miss(n){n.j='m';n.done=true;G.cnt.m++;G.combo=G.saver?Math.floor(G.combo/2):0;G.judge={k:'m',t:rt()};G.move='flinch';G.mt=0;if(n.ph)n.ph.ok=false;blip(90,.12,'sawtooth',.03);hz('medium')}
 function press(l){if(scene!=='play'||!G)return;G.pressed[l]=1;const now=songNow();let best=null,bd=9;
  for(const n of G.notes){if(n.j||n.l!==l)continue;const d=now-n.t;if(d<-G.win.o)break;if(Math.abs(d)<=G.win.o&&Math.abs(d)<bd){best=n;bd=Math.abs(d)}}
  if(best)judgeHit(best,now-best.t,now);else G.glow[l]=.4}
 function release(l){if(!G)return;G.pressed[l]=0;const now=songNow();for(const n of G.notes)if(n.hd&&n.l===l&&!n.done){n.hd=false;n.done=true}}
-function fever(){if(scene!=='play'||!G||feverOn()||G.fever<50)return;const now=songNow();G.fEnd=now+G.fever/100*16*G.per;G.fStart=now;G.fAmt=G.fever;G.adlib={t:G.ch.ad,at:rt()};G.move='spin';G.mt=0;
+function fever(){if(scene!=='play'||!G||feverOn()||G.fever<50)return;const now=songNow();G.fEnd=now+G.fever/100*16*G.per;G.fStart=now;G.fAmt=G.fever;G.adlib={t:G.ch.ad,at:rt()};G.move='spin';G.mt=0;hz('success');
  [523,659,784,1047].forEach((f,i)=>blip(f,.12,'square',.05,ac.currentTime+i*.06))}
 function update(dt){if(scene!=='play'||!G)return;const now=songNow();
  for(const n of G.notes){if(n.j)continue;if(n.t-now>0)break;if(now-n.t>G.win.o)miss(n)}
- for(const n of G.notes)if(n.hd&&!n.done){const e=n.t+n.h;if(G.pressed[n.l]){const a=Math.min(now,e)-Math.max(n.t,now-dt);if(a>0){G.score+=Math.round(a*200*G.holdX*mult());n.held+=a}if(now>=e){n.done=true;n.hd=false;burst(laneX(n.l,L.hit),L.hit,'#fff',6,1.2)}}else{n.done=true;n.hd=false}}
+ for(const n of G.notes)if(n.hd&&!n.done){const e=n.t+n.h;if(G.pressed[n.l]){const hb=Math.floor((now-n.t)/(G.per/2));if(hb>(n.hb??-1)){n.hb=hb;if(hb>0)hz('beat')}const a=Math.min(now,e)-Math.max(n.t,now-dt);if(a>0){G.score+=Math.round(a*200*G.holdX*mult());n.held+=a}if(now>=e){n.done=true;n.hd=false;burst(laneX(n.l,L.hit),L.hit,'#fff',6,1.2)}}else{n.done=true;n.hd=false}}
  if(feverOn())G.fever=Math.max(0,G.fAmt*(1-(now-G.fStart)/(G.fEnd-G.fStart)));else if(G.fEnd>0&&now>G.fEnd){G.fEnd=-1;G.fever=0}
  for(let l=0;l<4;l++){G.squash[l]*=.82;G.glow[l]*=.88}G.mt+=dt;
  if(now>G.end+1.2&&!G.over){G.over=true;finish()}}
 function grade(acc){return acc>=95?'S':acc>=88?'A':acc>=75?'B':acc>=60?'C':'D'}
 function finish(){stopSong();const n=G.notes.length,acc=Math.round((G.cnt.p+G.cnt.g*.7+G.cnt.o*.4)/n*1000)/10;G.acc=acc;G.grade=grade(acc);G.full=G.cnt.m===0;
  const key='ffd-best-'+G.song.id+'-'+G.diff,best=store.get(key,null);G.newBest=!best||G.score>best.s;if(G.newBest)store.set(key,{s:G.score,g:G.grade,a:acc});
- scene='results';focus=0;G.ended=rt();loadLB();const nm=store.get('kr-name-raw',null)||rawName();if(nm)submit(nm)}
+ scene='results';focus=0;G.ended=rt();if(G.grade==='S'||G.full)setTimeout(()=>hz('success'),250);loadLB();const nm=store.get('kr-name-raw',null)||rawName();if(nm)submit(nm)}
 function rawName(){try{return localStorage.getItem('kr-name')}catch(_){return null}}
 
 // ---------- leaderboard ----------
@@ -238,6 +238,7 @@ function drawSong(t){if(!bg)drawBG();g.drawImage(bg,0,0);g.globalAlpha=.6;R('#0a
  button('chg',mid-cw*.32+18,cy+26,46,12,'CHANGE',()=>go('char'));
  cy+=44;txt('SYNC '+(offset>0?'+':'')+offset+' MS',mid,cy+3,1,'#a88b6a',null,'c');button('om',mid-58,cy,14,11,'-',()=>{offset-=10;store.set('ffd-off',offset)});button('op',mid+44,cy,14,11,'+',()=>{offset+=10;store.set('ffd-off',offset)});
  txt(wide?'RAISE IF NOTES FEEL EARLY':'RAISE IF NOTES FEEL EARLY (BLUETOOTH)',mid,cy+14,1,'#6a5040',null,'c');
+ if(window.FFH&&FFH.supported){const hon=FFH.on();button('hpt',mid-30,cy+22,60,11,hon?'HAPTICS ON':'HAPTICS OFF',()=>FFH.set(!FFH.on()),{on:hon})}
  const py=wide?H-20:H-22;button('play',mid-40,py,80,16,'PLAY!',()=>startSong(),{on:true,sc:2});button('back',wide?cx0:4,py,22,16,'<',()=>go('char'))}
 function drawPlay(t){const now=scene==='play'?songNow():-1,fev=feverOn(),beat=(now)/G.per;
  drawStage(beat,t,fev,'');
@@ -293,7 +294,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();kbd=false;const x=e.cli
  if(scene==='play'){const fb=btns.find(b=>b.id==='fever'||b.id==='quit');for(const b of btns)if((b.id==='fever'||b.id==='quit'||b.id==='swap')&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){b.fn();return}
   if(y>=L.hor-6){const l=laneFromX(x);ptr[e.pointerId]=l;try{cv.setPointerCapture(e.pointerId)}catch(_){}press(l)}
   else if(Math.abs(x-L.dx)<30*L.ds&&y<L.dy+4)fever();return}
- for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(b.fn&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){initAudio();if(ac&&ac.state==='suspended')ac.resume();b.fn();return}}},{passive:false});
+ for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(b.fn&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){hz('tap');initAudio();if(ac&&ac.state==='suspended')ac.resume();b.fn();return}}},{passive:false});
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{if(ptr[e.pointerId]!==undefined){const l=ptr[e.pointerId];delete ptr[e.pointerId];if(!Object.values(ptr).includes(l))release(l)}}));
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.code;
  if(scene==='play'){if(k in KEYS){e.preventDefault();if(!e.repeat)press(KEYS[k])}else if(k==='Space'||k==='Enter'){e.preventDefault();fever()}else if(k==='Escape'){stopSong();scene='song';preview(G.song.id)}return}
