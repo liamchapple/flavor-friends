@@ -146,6 +146,75 @@ function similar(heard, target) {
   return dp[a.length][b.length] / a.length;
 }
 
+/* ---------- mic capture for the pronunciation coach ---------- */
+// Records one attempt: waits for speech to start, stops after a short silence (or 4 seconds, or a second tap).
+async function record(onLevel, onState) {
+  const a = ctx();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const src = a.createMediaStreamSource(stream), proc = a.createScriptProcessor(2048, 1, 1), mute = a.createGain(); mute.gain.value = 0;
+  src.connect(proc); proc.connect(mute).connect(a.destination);
+  const chunks = []; let floor = null, started = false, quiet = 0, t = 0, pre = [], finish, ended = false;
+  const done = new Promise(r => finish = r);
+  const blockDur = 2048 / a.sampleRate;
+  onState && onState('listening');
+  function end(cancel) {
+    if (ended) return; ended = true;
+    try { proc.disconnect(); src.disconnect(); mute.disconnect(); } catch (e) {}
+    stream.getTracks().forEach(k => k.stop());
+    if (cancel || !chunks.length) return finish(null);
+    const n = chunks.reduce((s, c) => s + c.length, 0), data = new Float32Array(n); let o = 0;
+    for (const c of chunks) { data.set(c, o); o += c.length; }
+    finish({ data, rate: a.sampleRate });
+  }
+  proc.onaudioprocess = e => {
+    const x = new Float32Array(e.inputBuffer.getChannelData(0)); t += blockDur;
+    let p = 0; for (let i = 0; i < x.length; i++) p += x[i] * x[i];
+    const db = 10 * Math.log10(p / x.length + 1e-10);
+    onLevel && onLevel(Math.max(0, Math.min(1, (db + 60) / 45)));
+    if (t < .25) { floor = floor == null ? db : Math.min(floor, db); pre.push(x); if (pre.length > 3) pre.shift(); return; }
+    if (!started) {
+      pre.push(x); if (pre.length > 4) pre.shift();
+      if (db > Math.max(floor + 12, -50)) { started = true; chunks.push(...pre); onState && onState('heard'); }
+      else if (t > 6) end(true);
+      return;
+    }
+    chunks.push(x);
+    quiet = db < Math.max(floor + 7, -55) ? quiet + blockDur : 0;
+    if (quiet > .6 || t > 4.5) end(false);
+  };
+  return { done, stop: cancel => end(cancel === true) };
+}
+function playSeg(ref, seg) {
+  const a = ctx(); stopClip();
+  const start = ref.f.t0 + seg[0] * 0.01, dur = Math.max(.15, (seg[1] - seg[0] + 1) * 0.01 + .05);
+  const src = a.createBufferSource(); src.buffer = ref.d; src.connect(a.destination); src.start(0, Math.max(0, start - .03), dur + .06); playing = src;
+}
+function tipFor(w, i) {
+  const s = w.syl[i];
+  if (/CH/.test(s)) return 'Korean ch is softer than English. Keep the breath light.';
+  if (/^G/.test(s)) return 'A gentle g, almost halfway to a k.';
+  if (/^K/.test(s)) return 'A light k, without a big puff of air.';
+  if (/^J/.test(s)) return 'Soft j, then a round "ahng" with the ng at the back.';
+  if (/^R/.test(s)) return 'A quick tap of the tongue, between an r and an l.';
+  return 'Listen to it on its own, then copy the shape of the sound.';
+}
+function drawWave(cv, rf, uf, r, col) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, mid = H / 2;
+  g.clearRect(0, 0, W, H);
+  // line the player's frames up with the Friend's using the alignment path
+  const n = rf.db.length, map = new Array(n).fill(0);
+  for (const [i, j] of r.path) map[i] = j;
+  const norm = (v, pk) => Math.max(0, (v - (pk - 40)) / 40);
+  g.fillStyle = col; g.globalAlpha = .9;
+  for (let i = 0; i < n; i++) { const x = i / n * W, h = norm(rf.db[i], rf.peak) * (mid - 8); g.fillRect(x, mid - h, W / n + .5, h); }
+  g.fillStyle = '#3b2418'; g.globalAlpha = .75;
+  for (let i = 0; i < n; i++) { const x = i / n * W, h = norm(uf.db[map[i]] ?? -99, uf.peak) * (mid - 8); g.fillRect(x, mid, W / n + .5, h); }
+  g.globalAlpha = 1; g.strokeStyle = 'rgba(59,36,24,.35)'; g.setLineDash([5, 5]); g.lineWidth = 2;
+  r.segs.slice(1).forEach(([a]) => { const x = a / n * W; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, H - 6); g.stroke(); });
+  g.setLineDash([]); g.fillStyle = col; g.font = '800 20px "Noto Sans KR",sans-serif'; g.fillText('Friend', 8, 22);
+  g.fillStyle = '#3b2418'; g.fillText('You', 8, H - 10);
+}
+
 /* ---------- home ---------- */
 function home() {
   show('home');
@@ -204,7 +273,7 @@ function step() {
   hideSheet();
   $('#progi').style.width = (S.i / S.steps.length * 100) + '%';
   if (S.i >= S.steps.length) return finish();
-  const P = $('#panel'), F = $('#foot2'); P.innerHTML = ''; F.innerHTML = ''; P.scrollTop = 0;
+  const P = $('#panel'), F = $('#foot2'); P.classList.remove('coached'); P.innerHTML = ''; F.innerHTML = ''; P.scrollTop = 0;
   EX[S.steps[S.i]](P, F, S.l);
 }
 function next() { S.i++; step(); }
@@ -352,37 +421,81 @@ const EX = {
     sayWord(l.word);
   },
   speak(P, F, l) {
-    setSay(`Your turn. Say ${l.word.rom}!`);
+    const w = l.word, N = w.syl.length;
+    setSay(`Your turn. Say ${w.rom} like me!`);
     P.append(el('div', 'q', `<small>Speak</small>Say it out loud`));
-    P.append(el('div', '', `<div class="kr" style="text-align:center;font-size:56px;line-height:1.1">${l.word.kr}</div><div class="sayit" style="text-align:center">${l.word.say}</div>`));
-    const mic = el('button', 'mic', ICON.mic); mic.setAttribute('aria-label', 'Hold to talk');
-    const heard = el('div', 'heard', SR ? 'Tap the mic and say it.' : 'Your browser can\'t listen here. Say it out loud anyway, then continue.');
-    P.append(mic, heard);
+    const head = el('div', 'bighead', `<div class="kr" style="text-align:center;font-size:50px;line-height:1.05">${w.kr}</div><div class="sayit" style="text-align:center;margin-top:2px">${w.say}</div>`);
+    const box = el('div', 'coach');
+    const row = el('div', 'syls csyl');
+    w.syl.forEach((x, i) => row.append(el('div', 'syl', `<span class="k">${w.krs[i]}</span><span class="r">${x}</span><i class="bars"><b class="rb"></b><b class="ub"></b></i>`)));
+    const wave = el('canvas', 'wave'); wave.width = 680; wave.height = 150;
+    const mic = el('button', 'mic', ICON.mic + '<span class="lvl"></span>'); mic.setAttribute('aria-label', 'Tap and say the word');
+    const msg = el('div', 'heard', 'Tap the mic, then say it.');
+    const score = el('div', 'cscore');
+    const tips = el('div', 'tips');
+    const ctl = el('div', 'hear');
+    const hearMe = el('button', 'slow', ICON.spk + 'Hear yours'), hearF = el('button', '', ICON.spk + 'Hear ' + l.friend);
+    hearMe.disabled = true; ctl.append(hearF, hearMe);
+    box.append(score, row, wave, tips);
+    P.append(head, mic, msg, box, ctl);
     const skip = el('button', 'btn ghost', "Can't talk now"); F.append(skip);
-    skip.onclick = () => { sfx.tap(); next(); };
-    if (!SR) { mic.onclick = () => { sfx.tap(); sayWord(l.word); }; const c = el('button', 'btn', 'I SAID IT'); c.onclick = () => { sfx.tap(); next(); }; F.prepend(c); return; }
-    let rec = null, tries = 0;
-    mic.onclick = () => {
-      if (rec) { try { rec.stop(); } catch (e) {} return; }
+    skip.onclick = () => { sfx.tap(); stopRec(); next(); };
+    hearF.onclick = () => { sfx.tap(); sayWord(w); };
+    let ref = null, userBuf = null, tries = 0, passed = false, rec = null;
+    const refReady = (async () => { const d = BUF[w.audio] || await loadClip(w.audio); if (!d) return null; ref = { d, f: PA.features(d.getChannelData(0), d.sampleRate) }; return ref; })();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      mic.disabled = true; msg.innerHTML = "This browser can't use the mic here. Say it out loud anyway, then continue.";
+      const c = el('button', 'btn', 'I SAID IT'); c.onclick = () => { sfx.tap(); next(); }; F.prepend(c); return;
+    }
+    hearMe.onclick = () => { if (!userBuf) return; sfx.tap(); stopClip(); const a = ctx(), src = a.createBufferSource(); src.buffer = userBuf; src.connect(a.destination); src.start(); playing = src; };
+    function stopRec() { if (rec) rec.stop(true); }
+    mic.onclick = async () => {
+      if (rec) { rec.stop(); return; }
       sfx.tap(); stopClip();
-      rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 5;
-      mic.classList.add('live'); heard.innerHTML = 'Listening...';
-      let best = { s: 0, t: '' };
-      rec.onresult = e => {
-        for (const r of e.results) for (const alt of r) { const s = similar(alt.transcript, l.word.kr); if (s > best.s) best = { s, t: alt.transcript }; }
-      };
-      rec.onerror = e => { heard.innerHTML = e.error === 'not-allowed' ? 'The mic is blocked. Allow it in your browser settings, or skip for now.' : 'I didn\'t catch that. Try again?'; };
-      rec.onend = () => {
-        mic.classList.remove('live'); rec = null;
-        if (!best.t) return;
-        tries++;
-        heard.innerHTML = `I heard <span class="k">${best.t}</span>`;
-        if (best.s >= .66) { S.asked++; S.right++; S.xp += 15; sfx.ok(); setSay(null, l.adlib); setTimeout(() => adlib(l), 260); const sh = $('#sheet'); sh.className = 'sheet on ok'; sh.innerHTML = `<h3>${best.s === 1 ? 'Perfect!' : 'Close enough!'}</h3><p>That's how you say ${l.word.rom}.</p>`; const b = el('button', 'btn', 'CONTINUE'); b.onclick = () => { sfx.tap(); next(); }; sh.append(b); }
-        else if (tries >= 3) { heard.innerHTML += '<br>Let\'s keep going. Practice it with the next one.'; }
-        else { sfx.bad(); heard.innerHTML += `<br>Try again. Hit the ${l.word.syl[l.word.stress]}.`; sayWord(l.word, true); }
-      };
-      try { rec.start(); } catch (e) { mic.classList.remove('live'); rec = null; heard.innerHTML = 'The mic didn\'t start. Try again.'; }
+      try { rec = await record(lv => { mic.style.setProperty('--lv', lv.toFixed(2)); }, state => {
+        if (state === 'listening') { mic.classList.add('live'); msg.innerHTML = 'Listening... say it now.'; }
+        if (state === 'heard') msg.innerHTML = 'Got it...';
+      }); }
+      catch (e) { rec = null; msg.innerHTML = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow it in your browser settings, or skip for now.' : "The mic didn't start. Try again, or skip for now."; return; }
+      const out = await rec.done; rec = null; mic.classList.remove('live'); mic.style.setProperty('--lv', 0);
+      if (!out) { msg.innerHTML = 'Tap the mic, then say it.'; return; }
+      await refReady;
+      if (!ref) { msg.innerHTML = "Couldn't load " + l.friend + "'s voice to compare. Continue when you're ready."; return; }
+      const a = ctx(); userBuf = a.createBuffer(1, out.data.length, out.rate); userBuf.copyToChannel(out.data, 0); hearMe.disabled = false;
+      const uf = PA.features(out.data, out.rate), r = PA.compare(ref.f, uf, N, w.stress);
+      if (!r.ok) { sfx.bad(); msg.innerHTML = r.reason === 'quiet' ? "I couldn't hear you. Get a bit closer to the mic." : 'That was very short. Say the whole word.'; return; }
+      tries++; show(r, uf);
     };
+    function show(r, uf) {
+      box.classList.add('on'); P.classList.add('coached');
+      const tag = r.overall >= 85 ? 'Native-level!' : r.overall >= 65 ? 'Nice!' : r.overall >= 45 ? 'Getting there' : 'Not quite';
+      score.innerHTML = `<b style="--p:${r.overall}">${r.overall}</b><span><em>${tag}</em>How close you sound to ${l.friend}</span>`;
+      msg.innerHTML = '';
+      const dbs = r.syl.flatMap(x => [x.refDb, x.userDb]), lo = Math.min(...dbs) - 3, hi = Math.max(...dbs);
+      [...row.children].forEach((c, i) => {
+        const x = r.syl[i]; c.classList.remove('g', 'a', 'r'); c.classList.add(x.score >= 70 ? 'g' : x.score >= 45 ? 'a' : 'r');
+        c.querySelector('.rb').style.height = (14 + 86 * (x.refDb - lo) / (hi - lo || 1)) + '%';
+        c.querySelector('.ub').style.height = (14 + 86 * (x.userDb - lo) / (hi - lo || 1)) + '%';
+      });
+      drawWave(wave, ref.f, uf, r, l.col);
+      tips.innerHTML = '';
+      const add = (html, seg) => { const t = el('div', 'tip', '<span>' + html + '</span>'); if (seg != null) { const b = el('button', 'mini', ICON.spk + 'Hear it'); b.onclick = () => { sfx.tap(); playSeg(ref, r.segs[seg]); }; t.append(b); } tips.append(t); };
+      const wk = r.weakest, ws = r.syl[wk];
+      if (ws.score < 70) add(`Work on <b class="kr">${w.krs[wk]}</b> (${w.syl[wk]}). ${tipFor(w, wk)}`, wk);
+      if (!r.stressOk) add(`${l.friend} is loudest on <b class="kr">${w.krs[r.refTop]}</b>. You leaned on <b class="kr">${w.krs[r.loudest]}</b>. Copy the rhythm.`, r.refTop);
+      if (r.pace > 1.7) add('A little slow. Say it in one breath, like a single word.');
+      else if (r.pace < .55) add('A bit rushed. Give every syllable its own beat.');
+      if (!tips.children.length) add(r.overall >= 85 ? `That's the one. ${l.friend} approves.` : 'Every syllable landed. Try once more for an even closer match.');
+      requestAnimationFrame(() => { P.scrollTop = 0; });
+      if (r.overall >= 55 && !passed) {
+        passed = true; S.asked++; S.right++; S.xp += r.overall >= 85 ? 20 : 15; sfx.ok(); setSay(null, l.adlib); setTimeout(() => adlib(l), 300);
+        F.innerHTML = ''; const c = el('button', 'btn', 'CONTINUE'); c.onclick = () => { sfx.tap(); next(); }; F.append(c);
+        mic.setAttribute('aria-label', 'Try again'); msg.innerHTML = 'Tap the mic to try for a higher score.';
+      } else if (!passed) {
+        sfx.bad(); msg.innerHTML = tries >= 3 ? 'Keep practising it. You can move on now.' : 'Listen to ' + l.friend + ', then tap the mic and try again.';
+        if (tries >= 3) { F.innerHTML = ''; const c = el('button', 'btn', 'CONTINUE'); c.onclick = () => { sfx.tap(); S.asked++; next(); }; F.append(c); }
+      }
+    }
   },
   beat(P, F, l) {
     setSay('Sing-along! Tap when the ball lands.');

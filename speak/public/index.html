@@ -147,6 +147,35 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .judge{position:absolute;left:0;right:0;bottom:0;text-align:center;font:400 26px Chewy;height:36px}
 .tap{display:block;width:100%;min-height:88px;border-radius:22px;background:var(--yel);box-shadow:0 7px 0 var(--yeld);font:400 34px Chewy;color:var(--ink)}
 .tap:active{transform:translateY(5px);box-shadow:0 2px 0 var(--yeld)}
+/* pronunciation coach */
+.mic{position:relative}
+.mic .lvl{position:absolute;inset:-10px;border-radius:50%;border:6px solid var(--c);opacity:calc(var(--lv,0) * .9);transform:scale(calc(1 + var(--lv,0) * .25));transition:transform .06s,opacity .06s;pointer-events:none}
+.coach{display:none;margin-top:4px}
+.coach.on{display:block}
+.csyl .syl{position:relative;padding-bottom:22px;aspect-ratio:auto;min-height:96px}
+.csyl .syl.g{border-color:var(--ok);background:#e3f6e5}.csyl .syl.a{border-color:#e0a100;background:#fff4d1}.csyl .syl.r{border-color:var(--bad);background:#fde7e3}
+.csyl .syl .r{color:var(--ink)}
+.csyl .bars{position:absolute;left:8px;right:8px;bottom:4px;height:18px;display:flex;align-items:flex-end;gap:4px;justify-content:center}
+.csyl .bars b{width:12px;border-radius:3px 3px 0 0;height:0;transition:height .4s}
+.csyl .bars .rb{background:var(--c)}.csyl .bars .ub{background:var(--ink)}
+.wave{display:block;width:100%;height:auto;background:#fff;border:3px solid var(--ink);border-radius:12px;margin:6px 0 10px}
+.cscore{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.cscore b{flex:none;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font:400 34px Chewy;background:conic-gradient(var(--c) calc(var(--p) * 1%),#e6dccb 0);position:relative}
+.cscore b:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--paper)}
+.cscore b{isolation:isolate}.cscore b:before{z-index:-1}
+.cscore span{font-weight:700;color:var(--mute);font-size:14px;line-height:1.25}
+.cscore em{display:block;font:400 26px Chewy;font-style:normal;color:var(--c)}
+.coached .bighead{display:none}
+.coached .mic{width:72px;height:72px;margin:2px auto 2px;box-shadow:0 5px 0 var(--cd)}
+.coached .mic svg{width:34px;height:34px}
+.coached .heard{min-height:0;font-size:14px;margin-bottom:6px}
+.coached>.q{display:none}
+.tips{display:grid;gap:8px;margin-bottom:10px}
+.tip{background:#fff;border:2px solid #d8ccb9;border-radius:12px;padding:10px 12px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tip b.kr{font-size:18px;color:var(--c)}
+.mini{flex:none;display:flex;align-items:center;gap:4px;background:#2f8fd6;color:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px;box-shadow:0 3px 0 #1d6aa6}
+.mini svg{width:18px;height:18px}
+.hear button[disabled]{opacity:.45}
 /* feedback sheet */
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:16px 18px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s ease-out}
 .sheet.on{transform:none}
@@ -198,6 +227,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="confetti" id="confetti"></div>
 </div>
 <script src="haptics.js"></script>
+<script src="analyze.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
