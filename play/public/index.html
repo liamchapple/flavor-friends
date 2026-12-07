@@ -16,9 +16,36 @@ p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c8
 @media (pointer:coarse) and (orientation:portrait){.rot{display:block}}
 .credit{margin:6px 4px 0;font-size:10px;letter-spacing:.06em;color:#a88b6a;text-align:center}
 @media (pointer:coarse) and (orientation:landscape){.credit{display:none}}
-</style></head><body><div id="intro" role="button" aria-label="Hi from Liam and Andy! Tap to play" tabindex="0"><canvas id="ic"></canvas></div>
+
+#lb{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(10,4,2,.78);padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace}
+#lb.on{display:flex}
+#lb .pn{width:min(440px,100%);max-height:100%;overflow:auto;background:#1a0e08;border:4px solid #fff6e6;box-shadow:0 0 0 4px #c8102e,8px 8px 0 4px #000;padding:16px 16px 14px;box-sizing:border-box;color:#fff6e6;text-transform:uppercase;letter-spacing:.06em}
+#lb h2{margin:0 0 4px;font-size:20px;color:#ffcf3a;text-align:center;letter-spacing:.12em}
+#lb .sc{font-size:13px;text-align:center;color:#e6c896;margin:0 0 12px}
+#lb .sc b{display:block;font-size:30px;color:#fff6e6;letter-spacing:.08em;margin:2px 0}
+#lb form{display:flex;gap:8px;margin:0 0 12px}
+#lb input{flex:1;min-width:0;font:700 16px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.1em;background:#fff6e6;color:#1a0e08;border:3px solid #ffcf3a;border-radius:0;padding:8px 10px;outline:none}
+#lb button{font:700 14px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;background:#c8102e;color:#fff;border:3px solid #fff6e6;border-radius:0;padding:8px 12px;cursor:pointer;box-shadow:3px 3px 0 #000}
+#lb button.y{background:#ffcf3a;color:#1a0e08}
+#lb button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+#lb table{width:100%;border-collapse:collapse;font-size:13px}
+#lb td{padding:5px 4px;border-bottom:2px dotted #4a2e1f;white-space:nowrap}
+#lb td.n{width:100%;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+#lb td.r,#lb td.s{text-align:right}
+#lb tr.me td{color:#1a0e08;background:#ffcf3a}
+#lb .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#lb .msg{min-height:16px;font-size:11px;color:#ff8a8a;text-align:center;margin:-6px 0 8px}
+#lb .hd td{color:#a88b6a;font-size:11px;border-bottom:2px solid #4a2e1f}
+.lbb{display:block;margin:8px auto 0;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.1em;background:transparent;color:#ffcf3a;border:2px solid #ffcf3a;padding:6px 12px;cursor:pointer}
+@media (pointer:coarse) and (orientation:landscape){.lbb{display:none}}
+</style></head><body><div id="lb" role="dialog" aria-modal="true" aria-label="Leaderboard"><div class="pn">
+<h2 id="lbt">TOP SCORES</h2><div class="sc" id="lbs"></div>
+<form id="lbf" autocomplete="off"><input id="lbn" maxlength="12" placeholder="YOUR NAME" aria-label="Your name" enterkeyhint="done"><button class="y" type="submit">SAVE</button></form>
+<div class="msg" id="lbm"></div>
+<table id="lbtab"></table>
+<div class="row"><button type="button" id="lbx">PLAY AGAIN</button></div></div></div><div id="intro" role="button" aria-label="Hi from Liam and Andy! Tap to play" tabindex="0"><canvas id="ic"></canvas></div>
 <main><h1 style="position:absolute;left:-9999px">Kko-Kko's Kitchen Run</h1><div class="rot">TURN YOUR PHONE SIDEWAYS FOR FULL SCREEN</div><div id="game"></div>
-<p>Run with the arrow keys or the pad. Jump with space or the JUMP button, and jump again in the air. Stomp the bland toppings, dodge the kitchen tools, rescue Chi-Chi, Maekomi and Hwakkeun, and land on the pizza.</p><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
+<p>Run with the arrow keys or the pad. Jump with space or the JUMP button, and jump again in the air. Stomp the bland toppings, dodge the kitchen tools, rescue Chi-Chi, Maekomi and Hwakkeun, and land on the pizza.</p><button class="lbb" type="button" id="lbopen">TOP SCORES</button><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
 <script>(function(){
 'use strict';
 const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/128,TAU=Math.PI*2;
@@ -235,7 +262,7 @@ function moveY(dy){p.y+=dy;const xs=[p.x+.01,p.x+p.w-.01];
  if(dy>0){const b=p.y+p.h-.001;for(const x of xs)if(solid(x,b)){p.y=Math.floor(b/T)*T-p.h;p.vy=0;p.ground=true;p.j=0;break}}
  else{for(const x of xs)if(solid(x,p.y)){p.y=(Math.floor(p.y/T)+1)*T;p.vy=0;break}}}
 const hit=(x,y,w,h)=>p.x+1<x+w&&p.x+p.w-1>x&&p.y+1<y+h&&p.y+p.h>y;
-function win(){state='win';tS=0;winB0=Math.ceil(beatNow());sfx.win();for(let i=0;i<4;i++)burst(3236+i*24,120,10,['#fff','#ffcf3a','#ff3b4f','#4fb83a'],2.2,40)}
+function win(){state='win';tS=0;winB0=Math.ceil(beatNow());sfx.win();try{window.dispatchEvent(new CustomEvent('kg-win',{detail:{t:timeF/60,c:crumbs,tot:totalCr,h:hearts}}))}catch(_){}for(let i=0;i<4;i++)burst(3236+i*24,120,10,['#fff','#ffcf3a','#ff3b4f','#4fb83a'],2.2,40)}
 
 function step(){frame++;if(shake>0)shake--;if(joinT>0)joinT--;
  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;if(--q.life<=0)parts.splice(i,1)}
@@ -444,4 +471,28 @@ addEventListener('resize',fit);Promise.all(Object.values(IM).map(i=>i.decode()))
 const no=e=>e.preventDefault();document.addEventListener('gesturestart',no,{passive:false});document.addEventListener('gesturechange',no,{passive:false});document.addEventListener('dblclick',no,{passive:false});
 let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!(e.target.closest&&e.target.closest('button,a,input')))e.preventDefault();last=n},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<script>(function(){'use strict';
+const lb=document.getElementById('lb'),f=document.getElementById('lbf'),nm=document.getElementById('lbn'),tab=document.getElementById('lbtab'),sc=document.getElementById('lbs'),ttl=document.getElementById('lbt'),msg=document.getElementById('lbm');
+let run=null,myId=null,poll=0;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const score=r=>r.c*100+r.h*500+Math.max(0,Math.round(300-r.t))*10;
+lb.addEventListener('keydown',e=>e.stopPropagation());lb.addEventListener('keyup',e=>e.stopPropagation());
+function draw(rows){tab.innerHTML='<tr class="hd"><td>#</td><td class="n">NAME</td><td class="s">SCORE</td><td class="s">TIME</td></tr>'+(rows.length?rows.map((r,i)=>`<tr class="${r.id===myId?'me':''}"><td class="r">${i+1}</td><td class="n">${esc(r.n)}</td><td class="s">${r.s}</td><td class="s">${fmt(r.t)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#a88b6a">NO SCORES YET. BE THE FIRST!</td></tr>')}
+function load(){fetch('api/scores',{cache:'no-store'}).then(r=>r.json()).then(j=>draw(j.top||[])).catch(()=>{})}
+function open(withRun){run=withRun||null;msg.textContent='';
+ if(run){ttl.textContent='YOU MADE IT!';sc.innerHTML='SCORE<b>'+score(run)+'</b>TIME '+fmt(run.t)+'  CRUMBS '+run.c+'/'+run.tot;f.style.display='flex';try{nm.value=localStorage.getItem('kr-name')||''}catch(_){}}
+ else{ttl.textContent='TOP SCORES';sc.innerHTML='';f.style.display='none'}
+ lb.classList.add('on');load();clearInterval(poll);poll=setInterval(load,15000);
+ if(run&&!matchMedia('(pointer:coarse)').matches)setTimeout(()=>nm.focus(),50)}
+function close(again){lb.classList.remove('on');clearInterval(poll);if(again){window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' '}));setTimeout(()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' '})),60)}}
+f.addEventListener('submit',e=>{e.preventDefault();const n=nm.value.trim().toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').slice(0,12);if(n.length<2){msg.textContent='NAME NEEDS 2 TO 12 LETTERS';return}
+ try{localStorage.setItem('kr-name',n)}catch(_){}msg.textContent='SAVING...';
+ fetch('api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n,t:run.t,c:run.c,h:run.h})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok){msg.textContent=(j&&j.error)||'COULD NOT SAVE';return}
+  myId=j.id;msg.textContent=j.rank?('YOU ARE #'+j.rank+'!'):'SAVED';f.style.display='none';draw(j.top||[]);run=null}).catch(()=>{msg.textContent='COULD NOT SAVE. CHECK YOUR CONNECTION.'})});
+document.getElementById('lbx').addEventListener('click',()=>close(true));
+document.getElementById('lbopen').addEventListener('click',()=>open(null));
+lb.addEventListener('click',e=>{if(e.target===lb&&!run)close(false)});
+window.addEventListener('kg-win',e=>{const d=e.detail;setTimeout(()=>open({t:Math.round(d.t*10)/10,c:d.c,h:d.h,tot:d.tot}),2600)});
+})();</script>
 </body></html>
