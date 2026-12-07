@@ -36,6 +36,10 @@ const L = [
     adlib: 'Kyahhh!', hello: "I'm Maekomi. I'm the gochugaru.",
     bonus: { kr: '화이팅', rom: 'hwaiting', say: 'hwa-ee-ting', mean: 'You can do it!', note: 'The cheer you hear at every K-pop show.' } }
 ];
+L.forEach(l => {
+  l.word.audio = l.id + '_word'; l.word.slowAudio = l.id + '_slow';
+  l.parts[0].audio = l.id + '_p0'; l.parts[1].audio = l.id + '_p1'; l.bonus.audio = l.id + '_bonus';
+});
 const MEANINGS = ['A sweet rice cake.', 'Grilled marinated beef.', 'Toasted sesame oil.', 'A cold noodle soup.', 'Soy sauce.', 'Crispy fried chicken.'];
 const MEAN_PARTS = ['garlic', 'rice', 'soy bean', 'sesame', 'green onion', 'sugar'];
 const ALLWORDS = () => L.flatMap(l => [l.word, ...l.parts, l.bonus]);
@@ -102,11 +106,33 @@ function speak(text, lang = 'ko', rate = .85, pitch = 1) {
     if (v) u.voice = v; u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'; u.rate = rate; u.pitch = pitch; speechSynthesis.speak(u); return true;
   } catch (e) { return false; }
 }
-// Korean if the device has a Korean voice, otherwise the English sound-out spelling
-function sayWord(w, slow) {
+/* ---------- recorded voices ---------- */
+// Each Friend's lines were recorded with ElevenLabs. The phone's voice is only a fallback.
+const BUF = {}, LOADING = {};
+function loadClip(name) {
+  if (BUF[name] || LOADING[name]) return LOADING[name] || Promise.resolve(BUF[name]);
+  const a = ctx(); if (!a) return Promise.resolve(null);
+  return LOADING[name] = fetch('audio/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej))).then(d => (BUF[name] = d))
+    .catch(() => null).finally(() => { delete LOADING[name]; });
+}
+function preload(l) { [l.word.audio, l.word.slowAudio, l.parts[0].audio, l.parts[1].audio, l.bonus.audio, l.id + '_adlib', l.id + '_hello'].forEach(loadClip); }
+let playing = null;
+function stopClip() { try { playing && playing.stop(); } catch (e) {} playing = null; try { speechSynthesis.cancel(); } catch (e) {} }
+async function clip(name, rate = 1) {
+  const a = ctx(); if (!a || !name) return false;
+  const d = BUF[name] || await loadClip(name); if (!d) return false;
+  stopClip(); const src = a.createBufferSource(); src.buffer = d; src.playbackRate.value = rate;
+  const g = a.createGain(); g.gain.value = 1; src.connect(g).connect(a.destination); src.start(); playing = src;
+  return new Promise(r => { src.onended = () => r(true); });
+}
+async function sayWord(w, slow) {
+  if (slow && w.slowAudio) { if (await clip(w.slowAudio) !== false) return; }
+  if (w.audio) { const ok = await clip(w.audio, slow ? .72 : 1); if (ok !== false) return; }
   if (voiceFor('ko') || !voices.length) speak(w.kr, 'ko', slow ? .5 : .85);
   else speak((w.say || w.rom).replace(/-/g, ' '), 'en', slow ? .55 : .9);
 }
+const adlib = l => clip(l.id + '_adlib');
 
 /* ---------- speech in ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -160,7 +186,7 @@ function home() {
 /* ---------- lesson engine ---------- */
 let S = null; // current lesson state
 function startLesson(l) {
-  ctx();
+  ctx(); preload(l); L.forEach(preload);
   const steps = ['intro', 'listen', 'tiles', 'match', 'meaning', 'part', 'stress', 'speak', 'beat', 'bonus', 'bonusq'];
   S = { l, steps, i: 0, hearts: 5, right: 0, asked: 0, xp: 0 };
   document.documentElement.style.setProperty('--c', l.col);
@@ -187,7 +213,7 @@ function checkBtn(F, onCheck) {
 }
 function result(ok, msg, after) {
   S.asked++;
-  if (ok) { S.right++; S.xp += 10; sfx.ok(); setSay(null, pick([S.l.adlib, 'Daebak!', 'Nice!', S.l.adlib])); }
+  if (ok) { S.right++; S.xp += 10; sfx.ok(); const t = pick([S.l.adlib, 'Daebak!', 'Nice!', S.l.adlib]); setSay(null, t); if (t === S.l.adlib) setTimeout(() => adlib(S.l), 260); }
   else { S.hearts--; drawHearts(); sfx.bad(); }
   const sh = $('#sheet'); sh.className = 'sheet on ' + (ok ? 'ok' : 'bad');
   sh.innerHTML = `<h3>${ok ? pick(['Nice!', 'Perfect!', 'You got it!', 'Daebak!']) : 'Not quite'}</h3><p>${msg || ''}</p>`;
@@ -237,11 +263,10 @@ function choiceGrid(P, items, render, isRight, F, two) {
 const EX = {
   intro(P, F, l) {
     setSay(`<b>안녕!</b> ${l.hello}`, l.adlib);
-    speak(l.adlib, 'en', 1, 1.3);
+    clip(l.id + '_hello').then(ok => { if (ok && S && S.steps[S.i] === 'intro') setTimeout(() => sayWord(l.word), 250); });
     P.append(el('div', 'q', `<small>New word</small>Say hi to ${l.word.rom}`));
     P.append(wordCard(l.word, l, { art: l.art }));
     if (l.id === 'garu') P.append(el('div', 'note', 'The ㅅ under 춧 is nearly silent. Most English menus spell it gochugaru.'));
-    setTimeout(() => sayWord(l.word), 700);
     const b = el('button', 'btn', 'CONTINUE'); b.onclick = () => { sfx.tap(); next(); }; F.append(b);
   },
   listen(P, F, l) {
@@ -339,7 +364,7 @@ const EX = {
     let rec = null, tries = 0;
     mic.onclick = () => {
       if (rec) { try { rec.stop(); } catch (e) {} return; }
-      sfx.tap(); try { speechSynthesis.cancel(); } catch (e) {}
+      sfx.tap(); stopClip();
       rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 5;
       mic.classList.add('live'); heard.innerHTML = 'Listening...';
       let best = { s: 0, t: '' };
@@ -352,7 +377,7 @@ const EX = {
         if (!best.t) return;
         tries++;
         heard.innerHTML = `I heard <span class="k">${best.t}</span>`;
-        if (best.s >= .66) { S.asked++; S.right++; S.xp += 15; sfx.ok(); setSay(null, l.adlib); const sh = $('#sheet'); sh.className = 'sheet on ok'; sh.innerHTML = `<h3>${best.s === 1 ? 'Perfect!' : 'Close enough!'}</h3><p>That's how you say ${l.word.rom}.</p>`; const b = el('button', 'btn', 'CONTINUE'); b.onclick = () => { sfx.tap(); next(); }; sh.append(b); }
+        if (best.s >= .66) { S.asked++; S.right++; S.xp += 15; sfx.ok(); setSay(null, l.adlib); setTimeout(() => adlib(l), 260); const sh = $('#sheet'); sh.className = 'sheet on ok'; sh.innerHTML = `<h3>${best.s === 1 ? 'Perfect!' : 'Close enough!'}</h3><p>That's how you say ${l.word.rom}.</p>`; const b = el('button', 'btn', 'CONTINUE'); b.onclick = () => { sfx.tap(); next(); }; sh.append(b); }
         else if (tries >= 3) { heard.innerHTML += '<br>Let\'s keep going. Practice it with the next one.'; }
         else { sfx.bad(); heard.innerHTML += `<br>Try again. Hit the ${l.word.syl[l.word.stress]}.`; sayWord(l.word, true); }
       };
@@ -433,7 +458,7 @@ function finish() {
   if (first) { done.push(l.id); store.set('done', done); }
   const xp = store.get('xp', 0) + S.xp + bonus; store.set('xp', xp);
   const st = bumpStreak(), acc = S.asked ? Math.round(S.right / S.asked * 100) : 100;
-  sfx.win(); confetti(l.col); speak(l.adlib, 'en', 1, 1.3);
+  sfx.win(); confetti(l.col); setTimeout(() => adlib(l), 700);
   const e = $('#end'); e.innerHTML = '';
   e.append(el('h2', '', 'Lesson complete!'));
   e.append(el('div', 'reveal', `<div class="stk" style="--rot:-3deg"><img src="${l.cut}" alt=""><span class="kr">${l.word.kr}</span><span>${l.friend}</span></div>`));
@@ -465,9 +490,9 @@ function confetti(col) {
 $('#quit').onclick = () => {
   sfx.tap();
   modal(`<img src="${S.l.cut}" alt=""><h3>Leave the lesson?</h3><p>You'll lose this lesson's progress.</p><button class="btn" id="m-stay">KEEP GOING</button><button class="btn ghost" id="m-leave">Leave</button>`);
-  $('#m-stay').onclick = closeModal; $('#m-leave').onclick = () => { closeModal(); try { speechSynthesis.cancel(); } catch (e) {} home(); };
+  $('#m-stay').onclick = closeModal; $('#m-leave').onclick = () => { closeModal(); stopClip(); home(); };
 };
 // test hook
-window.SP = { L, get S() { return S; }, EX, startLesson, home, next, result };
+window.SP = { L, get S() { return S; }, EX, startLesson, home, next, result, clip };
 home();
 })();
