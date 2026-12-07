@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0e08"><title>Pizza Line Dance-Off · Flavor Friends</title>
+<meta name="description" content="A rhythm game on the Flavor Friends pizza line. Pick a Friend, pick a song, hit the toppings on the beat.">
+<style>
+html,body{margin:0;height:100%;background:#1a0e08;overflow:hidden;overscroll-behavior:none}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;display:block}
+#nm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,4,2,.7);z-index:5}
+#nm.on{display:flex}
+#nmf{background:#120806;border:3px solid #ffcf3a;padding:16px;display:flex;flex-direction:column;gap:10px;font:700 13px ui-monospace,Menlo,monospace;color:#fff6e6;letter-spacing:.08em;width:min(300px,86vw)}
+#nmi{font:700 16px ui-monospace,Menlo,monospace;text-transform:uppercase;padding:8px;background:#1a0e08;color:#fff6e6;border:2px solid #a88b6a;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#nmf button{font:700 13px ui-monospace,Menlo,monospace;padding:8px;border:2px solid #ffcf3a;background:#ffcf3a;color:#1a0e08;letter-spacing:.1em}
+#nmf button.x{background:transparent;color:#ffcf3a}
+</style></head><body>
+<canvas id="cv" aria-label="Pizza Line Dance-Off, a four lane rhythm game. Keys D F J K or the arrow keys hit the lanes, space starts Flavor Fever."></canvas>
+<div id="nm"><form id="nmf" autocomplete="off"><div>NAME FOR THE LEADERBOARD</div><input id="nmi" maxlength="12" placeholder="TYPE YOUR NAME" enterkeyhint="done"><button type="submit">SAVE</button><button type="button" class="x" id="nmx">SKIP</button></form></div>
+<script>(function(){const no=e=>e.preventDefault();['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>{if(!(e.target.closest&&e.target.closest('input')))no(e)},{passive:false}));
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!(e.target.closest&&e.target.closest('button,input')))e.preventDefault();last=n},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.target.id==='cv')e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!(e.target.closest&&e.target.closest('#nm')))e.preventDefault()},{passive:false})})();</script>
+<script src="sprites.js"></script><script src="dance.js"></script>
+</body></html>

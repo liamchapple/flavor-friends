@@ -36,7 +36,7 @@ p{margin:10px 4px 0;font-size:12px;line-height:1.5;text-align:center;color:#e6c8
 #lb .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
 #lb .msg{min-height:16px;font-size:11px;color:#ff8a8a;text-align:center;margin:-6px 0 8px}
 #lb .hd td{color:#a88b6a;font-size:11px;border-bottom:2px solid #4a2e1f}
-.lbw{text-align:center}.lbb{display:inline-block;margin:8px 4px 0;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.1em;background:transparent;color:#ffcf3a;border:2px solid #ffcf3a;padding:6px 12px;cursor:pointer}
+.lbw{text-align:center}.ddl{display:block;width:max-content;margin:10px auto 0;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#fff;background:#c8102e;border:2px solid #1a0e08;box-shadow:0 3px 0 #1a0e08;padding:6px 12px;text-decoration:none}.lbb{display:inline-block;margin:8px 4px 0;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.1em;background:transparent;color:#ffcf3a;border:2px solid #ffcf3a;padding:6px 12px;cursor:pointer}
 @media (pointer:coarse) and (orientation:landscape){.lbb{display:none}}
 
 /* phone portrait: handheld console shell */
@@ -125,7 +125,7 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 <div class="gb-row"><div id="gb-dslot"></div><div class="gb-ab"><div class="k"><button class="gb-b" id="gb-b" aria-label="B, jump"></button><i>B</i></div><div class="k"><div id="gb-aslot"></div><i>A</i></div></div></div>
 <div class="gb-ss"><div class="k"><button id="gb-sel" aria-label="Select, dance-off"></button><i>SELECT</i></div><div class="k"><button id="gb-st" aria-label="Start"></button><i>START</i></div></div>
 <div class="gb-grille" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
-<button class="lbc" id="lbc" type="button">TOP SCORES</button><button class="lbc doc" id="doc" type="button">DANCE-OFF</button><div class="lbw"><button class="lbb" type="button" id="lbopen">TOP SCORES</button><button class="lbb" type="button" id="dob">DANCE-OFF</button></div><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
+<button class="lbc" id="lbc" type="button">TOP SCORES</button><button class="lbc doc" id="doc" type="button">DANCE-OFF</button><div class="lbw"><button class="lbb" type="button" id="lbopen">TOP SCORES</button><button class="lbb" type="button" id="dob">DANCE-OFF</button></div><a class="ddl" href="dance/">NEW: PIZZA LINE DANCE-OFF &gt;</a><div class="credit">HORNET x LIAM CHAPPLE x ANDY BAKER</div></main>
 <script>(function(){
 'use strict';
 const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/128,TAU=Math.PI*2;
