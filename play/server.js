@@ -64,7 +64,19 @@ function danceApi(req,res,u){
     dance.push(r);if(dance.length>20000)dance=dance.sort((a,b)=>b.s-a.s).slice(0,10000);dsave();
     const rank=dtop(song,diff).findIndex(x=>x.id===r.id)+1;json(res,200,{id:r.id,rank,top:dtop(song,diff).slice(0,TOP).map(dpub)})})}
 
+// MODE=dance: the Dance-Off on its own site. / serves the dance page, its files resolve from public/dance first,
+// and the leaderboard API is forwarded to the Kitchen Run service (DANCE_UPSTREAM) so the boards stay shared.
+const MODE=process.env.MODE||'',UP=process.env.DANCE_UPSTREAM||'';
+function proxy(req,res){const url=new URL(req.url,UP),https=require(url.protocol==='http:'?'http':'https');let b=[];req.on('data',c=>b.push(c));req.on('end',()=>{const body=Buffer.concat(b);
+  const r=https.request(url,{method:req.method,headers:{'content-type':req.headers['content-type']||'application/json','content-length':body.length,'x-forwarded-for':(req.headers['x-forwarded-for']||req.socket.remoteAddress||'')}},up=>{res.writeHead(up.statusCode,{'content-type':'application/json','cache-control':'no-store'});up.pipe(res)});
+  r.on('error',()=>json(res,502,{error:'SCOREBOARD OFFLINE'}));r.end(body)})}
 http.createServer((req,res)=>{const u=new URL(req.url,'http://x');
+  if(MODE==='dance'){
+    if(u.pathname==='/api/dance'&&UP)return proxy(req,res);
+    if(u.pathname==='/'||u.pathname==='/index.html')u.pathname='/dance/index.html';
+    else if(!u.pathname.startsWith('/dance/')&&!u.pathname.startsWith('/a/')&&!u.pathname.startsWith('/api/'))u.pathname='/dance'+u.pathname;
+    req.url=u.pathname+u.search;
+  }
   if(u.pathname==='/api/scores')return api(req,res);
   if(u.pathname==='/api/dance')return danceApi(req,res,u);
   if(u.pathname==='/dance'){res.writeHead(301,{location:'/dance/'});return res.end()}

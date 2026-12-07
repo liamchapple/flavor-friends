@@ -1,6 +1,8 @@
 /* Pizza Line Dance-Off: a 4-lane rhythm game on the Flavor Friends pizza line.
    Toppings ride the conveyor toward four pizzas; hit them on the beat. */
 (function(){'use strict';
+const SOLO_SITE=!location.pathname.startsWith('/dance'),KR_URL=SOLO_SITE?'https://kitchen-run-production.up.railway.app/':'../',API=SOLO_SITE?'/':'../';
+
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
 // Dance pose sets (5 poses per Friend, rows kko chi garu jang; poses 0-3 go with the lanes, 4 is the Fever finisher). Idol stage is the default; ?moves=bboy|kitchen swaps the set, ?moves=classic brings back the old bounce
 const PSETS=['idol','bboy','kitchen'],PROW={kko:0,chi:1,garu:2,jang:3};let POSE=null,PNAME=null;
@@ -218,10 +220,10 @@ function drawFinale(t){if(!fin)return;const now=ac?ac.currentTime:0,b=fin.t0?(no
 function rawName(){try{return localStorage.getItem('kr-name')}catch(_){return null}}
 
 // ---------- leaderboard ----------
-function loadLB(){const s=G.song.id,d=G.diff;fetch('../api/dance?song='+s+'&diff='+d,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(G&&G.song.id===s&&G.diff===d)lb=j.top||[]}).catch(()=>{lb=[]})}
+function loadLB(){const s=G.song.id,d=G.diff;fetch(API+'api/dance?song='+s+'&diff='+d,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(G&&G.song.id===s&&G.diff===d)lb=j.top||[]}).catch(()=>{lb=[]})}
 function submit(n){n=String(n).toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').trim().slice(0,12);if(n.length<2){lbMsg='NAME NEEDS 2 TO 12 LETTERS';return}
  try{localStorage.setItem('kr-name',n)}catch(_){}lbMsg='SAVING '+n+'...';
- fetch('../api/dance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n,song:G.song.id,diff:G.diff,ch:G.ch.k,s:G.score,acc:G.acc,mc:G.maxc})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
+ fetch(API+'api/dance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n,song:G.song.id,diff:G.diff,ch:G.ch.k,s:G.score,acc:G.acc,mc:G.maxc})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
   if(!ok){lbMsg=(j&&j.error)||'COULD NOT SAVE';return}G.myId=j.id;lb=j.top||lb;lbMsg=(j.rank?'YOU ARE #'+j.rank+' ON THIS SONG':'SAVED')+' ('+n+')'}).catch(()=>{lbMsg='COULD NOT SAVE. CHECK YOUR CONNECTION.'})}
 const nameBox=document.getElementById('nm'),nameIn=document.getElementById('nmi');
 function askName(){nameBox.classList.add('on');nameIn.value=rawName()||'';if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>nameIn.focus(),30)}
@@ -249,7 +251,7 @@ function frame(){const t=rt();btns=[];g.clearRect(0,0,W,H);
  if(toast&&t-toast.at<2.2){const y=H-24;panel(4,y,W-8,14);txt(toast.t,W/2,y+5,1,'#ffcf3a',null,'c')}
  stepParts();requestAnimationFrame(frame)}
 function swapBtn(){const pl=scene==='play'||scene==='load',y=pl?(port?26:28):3;g.globalAlpha=.85;button('swap',3,y,22,10,'SWAP',swapGame,{bd:'#7dffb0',fg:'#7dffb0'});g.globalAlpha=1}
-function swapGame(){stopSong();stopPrev();location.href='../'}
+function swapGame(){stopSong();stopPrev();location.href=KR_URL}
 function drawTitle(t){const per=60/128,beat=t/per;if(!bg)drawBG();g.drawImage(bg,0,0);neon(t,beat,false);
  drawHighway(t,1.6,false,[0,0,0,0]);for(let l=0;l<4;l++)pizzaAt(l,0,.3+.3*Math.sin(beat*Math.PI+l));
  // demo toppings
@@ -335,7 +337,7 @@ function drawResults(t){const beat=t/G.per;const win=G.grade==='S'||G.grade==='A
  else lb.slice(0,5).forEach((r,i)=>{const me=r.id===G.myId,c=me?'#7dffb0':'#fff6e6';txt((i+1)+'. '+r.n,lx,ly+i*8,1,c);txt(String(r.s),lr,ly+i*8,1,c,null,'r')});
  ly+=42;if(lbMsg)wrap(lbMsg,Math.floor((wide?colW:pw)/4)-2).forEach((s,k)=>txt(s,lc,ly+k*7,1,lbMsg.startsWith('YOU')||lbMsg.startsWith('SAVED')?'#7dffb0':'#ffcf3a',null,'c'));
  if(!G.myId&&!rawName())button('name',lc-48,ly+(lbMsg?14:0),96,13,'ADD YOUR NAME',askName);
- const by=H-21,bw=Math.min(70,(W-16)/3);button('retry',W/2-bw*1.5-4,by,bw,16,'RETRY',()=>startSong(),{on:true});button('songs',W/2-bw/2,by,bw,16,'SONGS',()=>go('song'));button('kr',W/2+bw/2+4,by,bw,16,'KITCHEN RUN',()=>{location.href='../'})}
+ const by=H-21,bw=Math.min(70,(W-16)/3);button('retry',W/2-bw*1.5-4,by,bw,16,'RETRY',()=>startSong(),{on:true});button('songs',W/2-bw/2,by,bw,16,'SONGS',()=>go('song'));button('kr',W/2+bw/2+4,by,bw,16,'KITCHEN RUN',()=>{location.href=KR_URL})}
 
 // ---------- input ----------
 const ptr={};
