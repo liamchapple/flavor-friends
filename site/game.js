@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/132,TAU=Math.PI*2;
+const W=320,H=176,T=16,COLS=216,ROWS=11,GY=144,SPB=60/128,TAU=Math.PI*2;
 const CSS=`
 .kg{position:relative;width:100%;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none;font-family:ui-monospace,Menlo,Consolas,monospace}
 .kg canvas{display:block;width:100%;aspect-ratio:320/176;background:#1a0e08;border-radius:6px}
@@ -156,7 +156,7 @@ fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else window.a
 
 // ---------- audio ----------
 let ac=null,master=null,nbuf=null,muted=false,musicOn=false,nextT=0,stp=0,musicT0=0,schedId=0;
-function initAudio(){if(ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ac=new AC();master=ac.createGain();master.gain.value=muted?0:.6;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){ac=null}}
+function initAudio(){if(ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ac=new AC();loadSong();master=ac.createGain();master.gain.value=muted?0:.6;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){ac=null}}
 function tone(type,f0,f1,dur,vol,t){if(!ac)return;t=t||ac.currentTime;const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a);a.connect(master);o.start(t);o.stop(t+dur+.03)}
 function noise(dur,vol,hp,t){if(!ac)return;t=t||ac.currentTime;const s=ac.createBufferSource(),a=ac.createGain(),f=ac.createBiquadFilter();s.buffer=nbuf;f.type='highpass';f.frequency.value=hp;a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(a);a.connect(master);s.start(t);s.stop(t+dur+.03)}
 const mf=n=>440*Math.pow(2,(n-69)/12);
@@ -170,7 +170,11 @@ function playStep(s,t){const bar=(s>>4)&3,i=s&15,d=SPB/4;
  if(i%4===2)for(const n of TRI[bar])tone('square',mf(n),mf(n),d*.9,.025,t);
  const n=LEAD[s];if(n)tone('square',mf(n),mf(n),d*1.6,.075,t)}
 function sched(){if(!ac||!musicOn||ac.state!=='running')return;if(nextT<ac.currentTime)nextT=ac.currentTime+.05;while(nextT<ac.currentTime+.2){playStep(stp,nextT);nextT+=SPB/4;stp=(stp+1)%64}}
-function startMusic(){if(!ac)return;if(ac.state==='suspended')ac.resume();if(musicOn)return;musicOn=true;stp=0;nextT=ac.currentTime+.08;musicT0=nextT;schedId=setInterval(sched,40)}
+// The film song, looped on a bar line (14 bars at 128 BPM). Falls back to the chiptune if it can't load.
+const SONG_URL=(window.KG_SONG_URL||'a/kbbq_loop.mp3'),SONG_LOOP=26.25;let songBuf=null,songReq=null,songSrc=null,wantSong=false;
+function loadSong(){if(songReq||!ac)return;songReq=fetch(SONG_URL).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{songBuf=buf;if(wantSong&&!songSrc)playSong()}).catch(()=>{songBuf=null;if(wantSong&&!schedId){stp=0;nextT=ac.currentTime+.08;musicT0=nextT;schedId=setInterval(sched,40)}})}
+function playSong(){const s=ac.createBufferSource();s.buffer=songBuf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(SONG_LOOP,songBuf.duration);const g=ac.createGain();g.gain.value=1.15;s.connect(g);g.connect(master);const t=ac.currentTime+.05;s.start(t);musicT0=t;songSrc=s}
+function startMusic(){if(!ac)return;if(ac.state==='suspended')ac.resume();if(musicOn)return;musicOn=true;wantSong=true;if(songBuf)playSong();else if(!songReq)loadSong()}
 function beatNow(){return ac&&musicOn&&ac.state==='running'?(ac.currentTime-musicT0)/SPB:performance.now()/1000/SPB}
 const sfx={jump(){tone('square',330,660,.1,.1)},dj(){tone('square',520,1100,.12,.1);noise(.08,.08,3000)},stomp(){tone('square',240,60,.15,.18);noise(.1,.15,800)},crumb(){if(!ac)return;const t=ac.currentTime;tone('square',1320,1320,.05,.06,t);tone('square',1760,1760,.07,.06,t+.05)},hurt(){tone('sawtooth',320,70,.3,.16)},fall(){tone('square',420,50,.45,.12)},arp(ns,d,v){if(!ac)return;const t=ac.currentTime;ns.forEach((n,i)=>tone('square',mf(n),mf(n),d*1.6,v||.1,t+i*d))},rescue(){sfx.arp([72,76,79,84],.07)},start(){sfx.arp([69,72,76,81],.05)},win(){sfx.arp([79,84,88,91,96],.09,.12)},slam(){noise(.08,.1,300)}};
 
