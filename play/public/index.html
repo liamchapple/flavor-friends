@@ -409,12 +409,12 @@ function txt(s,x,y,sc,col){s=s.toUpperCase();const w=s.length*4*sc-sc;x=Math.rou
 const SPB=60/128;
 function frame(now){const t=(now-t0)/1000;g.fillStyle='#1a0e08';g.fillRect(0,0,W,H);
  for(const p of CF){const y=(p.y+t*p.v)%H;g.fillStyle=p.c;g.fillRect(p.x|0,y|0,2,2)}
- const sc=port?4:5,msg=port?['HI','FROM','LIAM','AND','ANDY!']:['HI FROM','LIAM AND ANDY!'],by=port?H*0.14:H*0.18;
+ const short=!port&&H<200,sc=port?4:(short?4:5),msg=port?['HI','FROM','LIAM','AND','ANDY!']:['HI FROM','LIAM AND ANDY!'],by=port?H*0.14:(short?H*0.1:H*0.18);
  msg.forEach((m,i)=>{const d=0.25+i*(port?0.32:0.55),k=Math.min(1,Math.max(0,(t-d)/0.35));if(k<=0)return;
   const e=k<1?1-Math.pow(1-k,3)*Math.cos(k*9)*1:1,y0=by+i*(5*sc+sc*3),y=y0-(1-e)*H*0.6,w=m.length*4*sc+sc*3;
   g.fillStyle=COLS[i%5];g.fillRect(Math.round(W/2-w/2),Math.round(y-sc*1.5),w,5*sc+sc*3);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(Math.round(W/2-w/2),Math.round(y+5*sc+sc*1.5)-sc/2|0,w,Math.max(1,sc/2|0));
   txt(m,W/2,y,sc,(i%5===1||i%5===3)?'#1a0e08':'#fff6e6')});
- const ps=port?0.32:0.6,fy=H*0.8,cnt=Math.round(36*ps),arr=Math.min(1,Math.max(0,(t-1.6)/0.6));
+ const ps=port?0.32:(short?0.5:0.6),fy=short?H*0.64:H*0.8,cnt=Math.round(36*ps),arr=Math.min(1,Math.max(0,(t-1.6)/0.6));
  g.fillStyle='#8a8f98';g.fillRect(0,Math.round(fy+cnt-2),W,3);g.drawImage(IM.pizza,Math.round(W/2-112*ps),Math.round(fy),Math.round(224*ps),cnt);
  const off=112*ps+(port?14:28),beat=t/SPB;
  [['chi',-off-(port?30:34),-1],['kko',-off,-1],['jang',off,1],['garu',off+(port?30:34),1]].forEach(([k,o,side],i)=>{const x=W/2+o+side*(1-arr)*W*0.7,hop=t>2.2?Math.abs(Math.sin((beat+i*0.5)*Math.PI))*-4:0;g.drawImage(IM[k],Math.round(x-16),Math.round(fy+cnt-32+hop))});
